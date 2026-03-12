@@ -60,7 +60,8 @@ methodDecl locals[boolean isStatic=false]
     ;
 
 stmt
-    : var = ID '=' expr ';' #AssignStmt //
+    : expr ';' #Single_Stmt
+    | var = ID '=' expr ';' #AssignStmt //
     | RETURN expr ';' #ReturnStmt
     ;
 
@@ -68,13 +69,14 @@ expr
     : '(' expr ')' #Parenthesis_Expr
     | 'new' name=ID '(' (expr (',' expr)* )? ')' #New_Object
     | '!' expr #Negation
-    | expr op=('*' | '/') expr #Binary_Op
+    | expr op=('*' | '/' | '%') expr #Binary_Op
     | expr op=('+' | '-') expr #Binary_Op
     | expr op=('>' | '<' | '>=' | '<=') expr #Binary_Op
     | expr op='&&' expr #Binary_Op
     | expr op='||' expr #Binary_Op
     | value=INTEGER #IntegerLiteral //
     | name=ID #VarRefExpr //
+    | value=ID op=('++' | '--') #Unary_Op
     ;
 
 

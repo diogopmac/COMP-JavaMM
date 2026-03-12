@@ -3,6 +3,7 @@ package core.parser;
 import org.junit.Test;
 import pt.up.fe.comp.test.env.JmmTestEnv;
 
+import static pt.up.fe.comp.cp1.core.parser.RulesNames.EXPRESSION;
 import static pt.up.fe.comp.cp1.core.parser.RulesNames.STATEMENT;
 
 public class MyEntitiesTest extends JmmTestEnv {
@@ -16,8 +17,27 @@ public class MyEntitiesTest extends JmmTestEnv {
         parseSnippet("b = new X(argument1);", STATEMENT);
         parseSnippet("b = new X(argument1, argument2);", STATEMENT);
         parseSnippet("b = new X(1+3*4, 13*5*8);", STATEMENT);
+    }
+
+    @Test
+    public void testNewAssignFail() {
         parseSnippetWithErrors("b = new Y(1argument);", STATEMENT);
         parseSnippetWithErrors("b = new Y(,argument1);", STATEMENT);
+    }
+
+    @Test
+    public void testIncrement() {
+        parseSnippet("a++", EXPRESSION);
+        parseSnippet("a++;", STATEMENT);
+        parseSnippet("a--", EXPRESSION);
+        parseSnippet("a--;", STATEMENT);
+        parseSnippet("a++ + 3;", STATEMENT);
+    }
+
+    @Test
+    public void testIncrementFail() {
+        parseSnippetWithErrors("1a++", EXPRESSION);
+        parseSnippetWithErrors("++a", EXPRESSION);
     }
 
 }
