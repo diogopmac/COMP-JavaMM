@@ -21,7 +21,8 @@ SINGLE_COMMENT: '//' ~[\r\n]*-> skip;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : importDecl? packageDecl classNode=classDecl EOF
+    : stmt+ EOF
+    | importDecl? packageDecl classNode=classDecl EOF
     ;
 
 importDecl:
@@ -64,8 +65,13 @@ stmt
     ;
 
 expr
-    : expr op= '*' expr #BinaryExpr //
-    | expr op= '+' expr #BinaryExpr //
+    : '(' expr ')' #Parenthesis_Expr
+    | '!' expr #Negation
+    | expr op=('*' | '/') expr #Binary_Op
+    | expr op=('+' | '-') expr #Binary_Op
+    | expr op=('>' | '<' | '>=' | '<=') expr #Binary_Op
+    | expr op='&&' expr #Binary_Op
+    | expr op='||' expr #Binary_Op
     | value=INTEGER #IntegerLiteral //
     | name=ID #VarRefExpr //
     ;
