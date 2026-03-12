@@ -72,6 +72,7 @@ expr
     | expr op=('*' | '/' | '%') expr #Binary_Op
     | expr op=('+' | '-') expr #Binary_Op
     | expr op=('>' | '<' | '>=' | '<=') expr #Binary_Op
+    | expr op=('==' | '!=') expr #Binary_Op
     | expr op='&&' expr #Binary_Op
     | expr op='||' expr #Binary_Op
     | value=INTEGER #IntegerLiteral //

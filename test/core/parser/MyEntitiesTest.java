@@ -40,4 +40,21 @@ public class MyEntitiesTest extends JmmTestEnv {
         parseSnippetWithErrors("++a", EXPRESSION);
     }
 
+    @Test
+    public void testEquals() {
+        parseSnippet("a == b;", STATEMENT);
+        parseSnippet("a != b;", STATEMENT);
+        parseSnippet("a++ == b++;", STATEMENT);
+        parseSnippet("a-- == b--;", STATEMENT);
+        parseSnippet("a + 3 * 4 == !b;", STATEMENT);
+    }
+
+    @Test
+    public void testEqualsFail() {
+        parseSnippetWithErrors("1a == b;", STATEMENT);
+        parseSnippetWithErrors("a == != b;", STATEMENT);
+        parseSnippetWithErrors("a++ == + != b++;", STATEMENT);
+    }
+
+
 }
