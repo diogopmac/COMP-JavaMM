@@ -58,7 +58,7 @@ public class TypeUtils {
     public JmmType getExprType(JmmNode expr) {
         return switch (expr.getKind()) {
             case INTEGER_LITERAL -> intType();
-            case BINARY_EXPR -> getBinExprType(expr);
+            case BINARY_OP -> getBinExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");

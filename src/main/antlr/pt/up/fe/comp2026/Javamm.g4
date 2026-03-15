@@ -13,7 +13,7 @@ IMPORT: 'import';
 PUBLIC: 'public';
 
 INTEGER : '0' | [1-9][0-9]* ;
-ID : [a-zA-Z]+ ;
+ID : [a-zA-Z$_][a-zA-Z0-9_$]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 
@@ -21,7 +21,8 @@ SINGLE_COMMENT: '//' ~[\r\n]*-> skip;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : importDecl? packageDecl classNode=classDecl EOF
+    : stmt+ EOF
+    | importDecl? packageDecl classNode=classDecl EOF
     ;
 
 importDecl:
@@ -59,15 +60,24 @@ methodDecl locals[boolean isStatic=false]
     ;
 
 stmt
-    : var = ID '=' expr ';' #AssignStmt //
+    : expr ';' #Single_Stmt
+    | var = ID '=' expr ';' #AssignStmt //
     | RETURN expr ';' #ReturnStmt
     ;
 
 expr
-    : expr op= '*' expr #BinaryExpr //
-    | expr op= '+' expr #BinaryExpr //
+    : '(' expr ')' #Parenthesis_Expr
+    | 'new' name=ID '(' (expr (',' expr)* )? ')' #New_Object
+    | '!' expr #Negation
+    | expr op=('*' | '/' | '%') expr #Binary_Op
+    | expr op=('+' | '-') expr #Binary_Op
+    | expr op=('>' | '<' | '>=' | '<=') expr #Binary_Op
+    | expr op=('==' | '!=') expr #Binary_Op
+    | expr op='&&' expr #Binary_Op
+    | expr op='||' expr #Binary_Op
     | value=INTEGER #IntegerLiteral //
     | name=ID #VarRefExpr //
+    | value=ID op=('++' | '--') #Unary_Op
     ;
 
 
