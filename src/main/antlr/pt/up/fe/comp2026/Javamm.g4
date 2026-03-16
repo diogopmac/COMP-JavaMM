@@ -27,12 +27,11 @@ SINGLE_COMMENT: '//' ~[\r\n]*-> skip;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : stmt+ EOF
-    | importDecl? packageDecl classNode=classDecl EOF
+    : importDecl? packageDecl classNode=classDecl EOF
     ;
 
 importDecl:
-    IMPORT ID ';' #ImportStat
+    IMPORT ID '.' ID ('.' ID)* ';' #ImportStat
     ;
 
 //package is mandatory
@@ -41,9 +40,10 @@ packageDecl
     ;
 
 classDecl
-    : CLASS name=ID
+    : CLASS name=ID ('extends' extname=ID)?
         '{'
-        methodDecl
+        (varDecl)*
+        (methodDecl)*
         '}'
     ;
 
@@ -55,8 +55,8 @@ param
     : typeNode = type name=ID
 ;
 
-parameters
-    : param (',' param)*
+params
+    : (param (',' param)*)?
 ;
 
 type
@@ -71,25 +71,41 @@ type
     ;
 
 methodDecl locals[boolean isStatic=false]
-    : visibility=PUBLIC (STATIC {$isStatic=true;})?
+    : (visibility=PUBLIC)? (STATIC {$isStatic=true;})?
         returnType = type name=ID
-        '(' params = param  ')'
+        '(' parameters += params ')'
         '{' varDecl* stmt* '}'
     ;
 
 stmt
-    : expr ';' #Single_Stmt
-    | var = ID '=' expr ';' #AssignStmt
-    | RETURN expr ';' #ReturnStmt
+    : '{' (stmt)* '}' #Stmt_Block
+    | ifExpr elseExpr? #If_Stmt
+    | 'while' '(' expr ')' stmt #While_Stmt
+    | expr ';' #Single_Stmt
+    | var = ID '=' expr ';' #Assign_Stmt
+    | var = ID '[' expr ']' '=' expr ';' #Assign_Array_Stmt
+    | RETURN (expr)? ';' #Return_Stmt
+    ;
+
+ifExpr
+    : 'if' '(' expr ')' stmt
+    ;
+
+elseExpr
+    : 'else' stmt
     ;
 
 expr
     : '(' expr ')' #Parenthesis_Expr
     | 'new' name=ID '(' (expr (',' expr)* )? ')' #New_Object
+    | 'new' 'int' '[' expr ']' #New_Empty_Array
+    | 'new' 'int' '[' ']' '{' (expr (',' expr)* )? '}' #New_Array
     | value = 'this' #Object
     | expr '.' value=ID #Access_Object
-    | name=ID '(' parameters? ')' #Function_Call
-    | expr '.' name=ID '(' parameters? ')' #Function_Call
+    | expr '[' expr ']' #Access_Array
+    | expr '.' 'length' #Length
+    | name=ID '(' (expr (',' expr)* )? ')' #Function_Call
+    | expr '.' name=ID '(' (expr (',' expr)* )? ')' #Function_Call
     | '!' expr #Negation
     | op=('++' | '--' | '+' | '-') value=ID #Unary_Op
     | expr op=('*' | '/' | '%') expr #Binary_Op
