@@ -16,6 +16,8 @@ RETURN : 'return' ;
 PACKAGE: 'package';
 IMPORT: 'import';
 PUBLIC: 'public';
+PRIVATE: 'private';
+PROTECTED: 'protected';
 
 INTEGER : '0' | [1-9][0-9]* ;
 BOOLEAN : 'true' | 'false' ;
@@ -47,7 +49,7 @@ classDecl
     ;
 
 varDecl
-    : typeNode = type name=ID ';'
+    : typeNode = type name=ID ('=' expr)?  ';'
     ;
 
 param
@@ -70,7 +72,7 @@ type
     ;
 
 methodDecl locals[boolean isStatic=false]
-    : (visibility=PUBLIC)? (STATIC {$isStatic=true;})?
+    : (visibility=(PUBLIC|PRIVATE|PROTECTED))? (STATIC {$isStatic=true;})?
         returnType = type name=ID
         '(' parameters += params ')'
         '{' varDecl* stmt* '}'
@@ -81,7 +83,7 @@ stmt
     | ifExpr elseExpr? #If_Stmt
     | 'do' stmt 'while' '(' expr ')' ';' #DoWhile_Stmt
     | 'while' '(' expr ')' stmt #While_Stmt
-    | 'for' '(' stmt ';' expr ';' stmt ')' stmt #For_Stmt
+    | 'for' '(' (var = ID '=' expr)? ';' expr? ';' (var = ID '=' expr)? ')' stmt #For_Stmt
     | expr ';' #Single_Stmt
     | var = ID '=' expr ';' #Assign_Stmt
     | var = ID '[' expr ']' '=' expr ';' #Assign_Array_Stmt
