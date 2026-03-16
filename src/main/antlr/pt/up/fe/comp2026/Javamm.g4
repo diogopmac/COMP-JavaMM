@@ -6,6 +6,11 @@ grammar Javamm;
 
 CLASS : 'class' ;
 INT : 'int' ;
+BOOL : 'bool' ;
+STRING : 'string' ;
+VOID : 'void' ;
+DOUBLE : 'double' ;
+FLOAT : 'float' ;
 STATIC : 'static' ;
 RETURN : 'return' ;
 PACKAGE: 'package';
@@ -13,6 +18,7 @@ IMPORT: 'import';
 PUBLIC: 'public';
 
 INTEGER : '0' | [1-9][0-9]* ;
+BOOLEAN : 'true' | 'false' ;
 ID : [a-zA-Z$_][a-zA-Z0-9_$]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -21,23 +27,23 @@ SINGLE_COMMENT: '//' ~[\r\n]*-> skip;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : stmt+ EOF
-    | importDecl? packageDecl classNode=classDecl EOF
+    : packageDecl importDecl* classNode=classDecl EOF
     ;
 
 importDecl:
-    IMPORT ID ';'
-;
+    IMPORT ID '.' ID ('.' ID)* ';' #ImportStat
+    ;
 
 //package is mandatory
 packageDecl
-    : PACKAGE path += ID ('.' path +=ID)* ';'
+    : PACKAGE path += ID ('.' path +=ID)* ';' #PackageStat
     ;
 
 classDecl
-    : CLASS name=ID
+    : CLASS name=ID ('extends' extname=ID)?
         '{'
-        methodDecl
+        (varDecl)*
+        (methodDecl)*
         '}'
     ;
 
@@ -49,26 +55,57 @@ param
     : typeNode = type name=ID
 ;
 
+params
+    : (param (',' param)*)?
+;
+
 type
-    : name = INT;
+    : type '[' ']'  #Array
+    | name = INT    #Int
+    | name = BOOL   #Bool
+    | name = STRING #String
+    | name = VOID   #Void
+    | name = DOUBLE #Double
+    | name = FLOAT  #Float
+    | value = ID    #ID
+    ;
 
 methodDecl locals[boolean isStatic=false]
-    : visibility=PUBLIC (STATIC {$isStatic=true;})?
+    : (visibility=PUBLIC)? (STATIC {$isStatic=true;})?
         returnType = type name=ID
-        '(' params = param  ')'
+        '(' parameters += params ')'
         '{' varDecl* stmt* '}'
     ;
 
 stmt
-    : expr ';' #Single_Stmt
-    | var = ID '=' expr ';' #AssignStmt //
-    | RETURN expr ';' #ReturnStmt
+    : '{' (stmt)* '}' #Stmt_Block
+    | ifExpr elseExpr? #If_Stmt
+    | 'while' '(' expr ')' stmt #While_Stmt
+    | expr ';' #Single_Stmt
+    | var = ID '=' expr ';' #Assign_Stmt
+    | var = ID '[' expr ']' '=' expr ';' #Assign_Array_Stmt
+    | RETURN (expr)? ';' #Return_Stmt
+    ;
+
+ifExpr
+    : 'if' '(' expr ')' stmt
+    ;
+
+elseExpr
+    : 'else' stmt
     ;
 
 expr
     : '(' expr ')' #Parenthesis_Expr
     | 'new' name=ID '(' (expr (',' expr)* )? ')' #New_Object
+    | 'new' 'int' '[' expr ']' #New_Empty_Array
+    | 'new' 'int' '[' ']' '{' (expr (',' expr)* )? '}' #New_Array
     | value = 'this' #Object
+    | expr '.' value=ID #Access_Object
+    | expr '[' expr ']' #Access_Array
+    | expr '.' 'length' #Length
+    | name=ID '(' (expr (',' expr)* )? ')' #Function_Call
+    | expr '.' name=ID '(' (expr (',' expr)* )? ')' #Function_Call
     | '!' expr #Negation
     | op=('++' | '--' | '+' | '-') value=ID #Unary_Op
     | expr op=('*' | '/' | '%') expr #Binary_Op
@@ -78,6 +115,7 @@ expr
     | expr op='&&' expr #Binary_Op
     | expr op='||' expr #Binary_Op
     | value=INTEGER #IntegerLiteral
+    | value=BOOLEAN #BooleanLiteral
     | name=ID #VarRefExpr
     ;
 
