@@ -42,8 +42,7 @@ packageDecl
 classDecl
     : CLASS name=ID ('extends' extname=ID)?
         '{'
-        (varDecl)*
-        (methodDecl)*
+        (varDecl | methodDecl)*
         '}'
     ;
 
@@ -80,7 +79,9 @@ methodDecl locals[boolean isStatic=false]
 stmt
     : '{' (stmt)* '}' #Stmt_Block
     | ifExpr elseExpr? #If_Stmt
+    | 'do' stmt 'while' '(' expr ')' ';' #DoWhile_Stmt
     | 'while' '(' expr ')' stmt #While_Stmt
+    | 'for' '(' stmt ';' expr ';' stmt ')' stmt #For_Stmt
     | expr ';' #Single_Stmt
     | var = ID '=' expr ';' #Assign_Stmt
     | var = ID '[' expr ']' '=' expr ';' #Assign_Array_Stmt

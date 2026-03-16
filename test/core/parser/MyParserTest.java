@@ -25,6 +25,7 @@ public class MyParserTest extends JmmTestEnv {
                     void main() {
                         ioPlus.printHelloWorld();
                     }
+                    int a;
                 }""");
     }
 }
