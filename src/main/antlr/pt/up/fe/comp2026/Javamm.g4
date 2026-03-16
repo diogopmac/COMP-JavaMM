@@ -68,16 +68,17 @@ stmt
 expr
     : '(' expr ')' #Parenthesis_Expr
     | 'new' name=ID '(' (expr (',' expr)* )? ')' #New_Object
+    | value = 'this' #Object
     | '!' expr #Negation
+    | op=('++' | '--' | '+' | '-') value=ID #Unary_Op
     | expr op=('*' | '/' | '%') expr #Binary_Op
     | expr op=('+' | '-') expr #Binary_Op
     | expr op=('>' | '<' | '>=' | '<=') expr #Binary_Op
     | expr op=('==' | '!=') expr #Binary_Op
     | expr op='&&' expr #Binary_Op
     | expr op='||' expr #Binary_Op
-    | value=INTEGER #IntegerLiteral //
-    | name=ID #VarRefExpr //
-    | value=ID op=('++' | '--') #Unary_Op
+    | value=INTEGER #IntegerLiteral
+    | name=ID #VarRefExpr
     ;
 
 

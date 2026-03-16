@@ -27,25 +27,25 @@ public class MyEntitiesTest extends JmmTestEnv {
 
     @Test
     public void testIncrement() {
-        parseSnippet("a++", EXPRESSION);
-        parseSnippet("a++;", STATEMENT);
-        parseSnippet("a--", EXPRESSION);
-        parseSnippet("a--;", STATEMENT);
-        parseSnippet("a++ + 3;", STATEMENT);
+        parseSnippet("++a", EXPRESSION);
+        parseSnippet("++a;", STATEMENT);
+        parseSnippet("--a", EXPRESSION);
+        parseSnippet("--a;", STATEMENT);
+        parseSnippet("++a + 3;", STATEMENT);
     }
 
     @Test
     public void testIncrementFail() {
-        parseSnippetWithErrors("1a++", EXPRESSION);
-        parseSnippetWithErrors("++a", EXPRESSION);
+        parseSnippetWithErrors("a++", EXPRESSION);
+        parseSnippetWithErrors("++1a", EXPRESSION);
     }
 
     @Test
     public void testEquals() {
         parseSnippet("a == b;", STATEMENT);
         parseSnippet("a != b;", STATEMENT);
-        parseSnippet("a++ == b++;", STATEMENT);
-        parseSnippet("a-- == b--;", STATEMENT);
+        parseSnippet("++a == ++b;", STATEMENT);
+        parseSnippet("--a == --b;", STATEMENT);
         parseSnippet("a + 3 * 4 == !b;", STATEMENT);
     }
 
@@ -53,7 +53,7 @@ public class MyEntitiesTest extends JmmTestEnv {
     public void testEqualsFail() {
         parseSnippetWithErrors("1a == b;", STATEMENT);
         parseSnippetWithErrors("a == != b;", STATEMENT);
-        parseSnippetWithErrors("a++ == + != b++;", STATEMENT);
+        parseSnippetWithErrors("++a == + != ++b;", STATEMENT);
     }
 
 
