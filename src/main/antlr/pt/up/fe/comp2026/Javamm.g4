@@ -85,8 +85,7 @@ stmt
     | 'while' '(' expr ')' stmt #While_Stmt
     | 'for' '(' (var = ID '=' expr)? ';' expr? ';' (var = ID '=' expr)? ')' stmt #For_Stmt
     | expr ';' #Single_Stmt
-    | var = ID '=' expr ';' #Assign_Stmt
-    | var = ID '[' expr ']' '=' expr ';' #Assign_Array_Stmt
+    | var = ID ('[' expr ']')* '=' expr ';' #Assign_Stmt
     | RETURN (expr)? ';' #Return_Stmt
     ;
 
@@ -101,7 +100,7 @@ elseExpr
 expr
     : '(' expr ')' #Parenthesis_Expr
     | 'new' name=ID '(' (expr (',' expr)* )? ')' #New_Object
-    | 'new' 'int' '[' expr ']' #New_Empty_Array
+    | 'new' 'int' '[' size = expr ']' #New_Empty_Array
     | 'new' 'int' '[' ']' '{' (expr (',' expr)* )? '}' #New_Array
     | value = 'this' #Object
     | expr '.' value=ID #Access_Object
@@ -110,7 +109,7 @@ expr
     | name=ID '(' (expr (',' expr)* )? ')' #Function_Call
     | expr '.' name=ID '(' (expr (',' expr)* )? ')' #Function_Call
     | '!' expr #Negation
-    | op=('++' | '--' | '+' | '-') value=ID #Unary_Op
+    | op=('++' | '--' | '+' | '-') expr #Unary_Op
     | expr op=('*' | '/' | '%') expr #Binary_Op
     | expr op=('+' | '-') expr #Binary_Op
     | expr op=('>' | '<' | '>=' | '<=') expr #Binary_Op
