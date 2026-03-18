@@ -103,7 +103,7 @@ expr
     | 'new' 'int' '[' size = expr ']' #New_Empty_Array
     | 'new' 'int' '[' ']' '{' (expr (',' expr)* )? '}' #New_Array
     | value = 'this' #Object
-    | expr '.' value=ID #Access_Object
+    //| expr '.' value=ID #Access_Object
     | expr '[' expr ']' #Access_Array
     | expr '.' 'length' #Length
     | name=ID '(' (expr (',' expr)* )? ')' #Function_Call
