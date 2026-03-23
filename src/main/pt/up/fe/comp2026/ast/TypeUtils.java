@@ -2,12 +2,14 @@ package pt.up.fe.comp2026.ast;
 
 import pt.up.fe.comp.jmm.analysis.table.MethodSymbol;
 import pt.up.fe.comp.jmm.analysis.table.Signature;
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 import pt.up.fe.comp2026.symboltable.JmmSymbolTable;
 import pt.up.fe.specs.util.SpecsCheck;
@@ -45,12 +47,17 @@ public class TypeUtils {
         assert (TYPE.check(typeNode));
 
         var type = typeNode.getKind().getKey();
-        var name = typeNode.get("name");
 
         return switch(type) {
-            case "ID", "String" -> JmmClassType.ofInstance(name, false);
+            case "ID", "String" -> {
+                var name = typeNode.get("name");
+                yield JmmClassType.ofInstance(name, false);
+            }
             case "Array" -> JmmArrayType.of(TypeUtils.intType());
-            default -> JmmPrimitiveType.fromString(name).orElseThrow();
+            default -> {
+                var name = typeNode.get("name");
+                yield JmmPrimitiveType.fromString(name).orElseThrow();
+            }
         };
     }
 
@@ -78,7 +85,10 @@ public class TypeUtils {
         var methodName = methodDecl.get("name");
 
         System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
-        var params = List.of(intType());
+        var params = methodDecl.getChildren(PARAMS).getFirst()
+                .getChildren(PARAM).stream()
+                .map(param -> convertType(param.getChildren(TYPE).getFirst()))
+                .toList();
 
         // Create method signature with method name and types of parameters
         return new Signature(methodName, params);
