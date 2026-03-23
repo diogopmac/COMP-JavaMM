@@ -6,7 +6,7 @@ grammar Javamm;
 
 CLASS : 'class' ;
 INT : 'int' ;
-BOOL : 'bool' ;
+BOOLEAN : 'boolean' ;
 STRING : 'string' ;
 VOID : 'void' ;
 DOUBLE : 'double' ;
@@ -20,7 +20,7 @@ PRIVATE: 'private';
 PROTECTED: 'protected';
 
 INTEGER : '0' | [1-9][0-9]* ;
-BOOLEAN : 'true' | 'false' ;
+BOOL : 'true' | 'false' ;
 ID : [a-zA-Z$_][a-zA-Z0-9_$]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -63,7 +63,7 @@ params
 type
     : type '[' ']'  #Array
     | name = INT    #Int
-    | name = BOOL   #Bool
+    | name = BOOLEAN   #Bool
     | name = STRING #String
     | name = VOID   #Void
     | name = DOUBLE #Double
@@ -117,7 +117,7 @@ expr
     | expr op='&&' expr #Binary_Op
     | expr op='||' expr #Binary_Op
     | value=INTEGER #IntegerLiteral
-    | value=BOOLEAN #BooleanLiteral
+    | value=BOOL #BooleanLiteral
     | name=ID #VarRefExpr
     ;
 

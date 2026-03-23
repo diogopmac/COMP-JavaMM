@@ -44,13 +44,8 @@ public class TypeUtils {
         assert (TYPE.check(typeNode));
 
         System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
-        var attr = "";
-        if (typeNode.hasAttribute("name")) {
-            attr = typeNode.get("name");
-        } else if (typeNode.hasAttribute("value")) {
-            attr = typeNode.get("value");
-        }
-        return JmmPrimitiveType.fromString(attr).orElseThrow();
+        var name = typeNode.get("name");
+        return JmmPrimitiveType.fromString(name).orElseThrow();
     }
 
 
