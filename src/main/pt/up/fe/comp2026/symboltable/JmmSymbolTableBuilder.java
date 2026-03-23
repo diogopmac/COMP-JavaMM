@@ -76,8 +76,9 @@ public class JmmSymbolTableBuilder {
 
 
         var methods = buildMethods(classDecl);
+        var fields = buildFields(classDecl);
 
-        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, null, Collections.emptyList(), methods, importer);
+        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, null, fields, methods, importer);
 
         return new SymbolTableBuilderResult(symbolTable, reports);
     }
@@ -88,6 +89,14 @@ public class JmmSymbolTableBuilder {
                 .map(this::buildMethod)
                 .toList();
 
+    }
+
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        return classDecl.getChildren(VAR_DECL).stream()
+                .map(varDecl -> new Symbol(
+                        TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst()),
+                        varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                .toList();
     }
 
     private MethodSymbol buildMethod(JmmNode method) {

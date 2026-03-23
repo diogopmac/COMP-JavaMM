@@ -15,6 +15,7 @@ import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
@@ -43,11 +44,15 @@ public class TypeUtils {
     public static JmmType convertType(JmmNode typeNode) {
         assert (TYPE.check(typeNode));
 
-        System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
+        var type = typeNode.getKind().getKey();
         var name = typeNode.get("name");
-        return JmmPrimitiveType.fromString(name).orElseThrow();
-    }
 
+        return switch(type) {
+            case "ID", "String" -> JmmClassType.ofInstance(name, false);
+            case "Array" -> JmmArrayType.of(TypeUtils.intType());
+            default -> JmmPrimitiveType.fromString(name).orElseThrow();
+        };
+    }
 
     /**
      * Gets the {@link JmmType} of an arbitrary expression.
@@ -64,7 +69,6 @@ public class TypeUtils {
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
     }
-
 
     public Signature getMethodDeclSignature(JmmNode methodDecl) {
         // Ensure given node is a MethodDecl
