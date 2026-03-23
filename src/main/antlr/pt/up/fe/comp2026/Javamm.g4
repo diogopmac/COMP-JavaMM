@@ -63,12 +63,12 @@ params
 type
     : type '[' ']'  #Array
     | name = INT    #Int
-    | name = BOOLEAN   #Bool
+    | name = BOOLEAN   #Boolean
     | name = STRING #String
     | name = VOID   #Void
     | name = DOUBLE #Double
     | name = FLOAT  #Float
-    | value = ID    #ID
+    | name = ID    #ID
     ;
 
 methodDecl locals[boolean isStatic=false]
