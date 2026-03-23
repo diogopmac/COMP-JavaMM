@@ -102,18 +102,15 @@ public class JmmSymbolTableBuilder {
     private MethodSymbol buildMethod(JmmNode method) {
         var methodName = method.get("name");
 
-        System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming return type of method is always int, and always has a single int parameter, needs to be expanded");
         var returnType = TypeUtils.convertType(method.getChildren(TYPE).getFirst());
 
 
-        System.out.println(method.getChildren(PARAMS));
         var params = method.getChildren(PARAMS).getFirst().getChildren(PARAM).stream()
                 .map(param -> new Symbol(TypeUtils.convertType(param.getChildren(TYPE).getFirst()), param.get(JmmAttributes.PARAM.NAME)))
                 .toList();
 
-        System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming all VarDecls are ints, needs to be expanded");
         var locals = method.getChildren(VAR_DECL).stream()
-                .map(varDecl -> new Symbol(TypeUtils.intType(), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                .map(varDecl -> new Symbol(TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst()), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
                 .toList();
 
         var visibility =  Visibility.PUBLIC;
