@@ -86,12 +86,6 @@ public class JmmSymbolTableBuilder {
         var methods = buildMethods(classDecl);
         var fields = buildFields(classDecl);
 
-        System.out.println(fields);
-
-        for (var f : fields) {
-            System.out.println(f.type());
-        }
-
         var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, superQualifiedName, fields, methods, importer);
 
         return new SymbolTableBuilderResult(symbolTable, reports);
