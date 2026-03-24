@@ -1,0 +1,13 @@
+package core.semantics.symboltable;
+
+class MethodsAndFields {
+    MethodsAndFields field3;
+
+    public MethodsAndFields getField3(int a, boolean b, MethodsAndFields maf) {
+        return maf;
+    }
+
+    public static void main(String[] args) {
+
+    }
+}

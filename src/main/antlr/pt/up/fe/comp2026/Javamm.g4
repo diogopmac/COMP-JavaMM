@@ -33,7 +33,7 @@ program
     ;
 
 importDecl:
-    IMPORT ID '.' ID ('.' ID)* ';' #ImportStat
+    IMPORT path+=ID ('.' path+= ID)+ ';' #ImportStat
     ;
 
 //package is mandatory
