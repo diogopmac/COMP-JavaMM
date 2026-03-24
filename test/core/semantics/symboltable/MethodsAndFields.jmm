@@ -1,0 +1,18 @@
+package core.semantics.symboltable;
+
+class MethodsAndFields {
+    int field1;
+    boolean field2;
+
+    public int getField1() {
+        return field1;
+    }
+
+    public boolean getField2() {
+        return field2;
+    }
+
+    public static void main(String[] args) {
+
+    }
+}

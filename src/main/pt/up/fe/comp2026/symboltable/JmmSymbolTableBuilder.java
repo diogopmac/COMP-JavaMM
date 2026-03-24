@@ -86,6 +86,12 @@ public class JmmSymbolTableBuilder {
         var methods = buildMethods(classDecl);
         var fields = buildFields(classDecl);
 
+        System.out.println(fields);
+
+        for (var f : fields) {
+            System.out.println(f.type());
+        }
+
         var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, superQualifiedName, fields, methods, importer);
 
         return new SymbolTableBuilderResult(symbolTable, reports);
@@ -102,7 +108,8 @@ public class JmmSymbolTableBuilder {
     private List<Symbol> buildFields(JmmNode classDecl) {
         return classDecl.getChildren(VAR_DECL).stream()
                 .map(varDecl -> new Symbol(
-                        TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst()),
+                        // Objects' names should be Fully Qualified.
+                        normaliseType(TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst())),
                         varDecl.get(JmmAttributes.VAR_DECL.NAME)))
                 .toList();
     }
@@ -110,18 +117,26 @@ public class JmmSymbolTableBuilder {
     private MethodSymbol buildMethod(JmmNode method) {
         var methodName = method.get("name");
 
-        var returnType = TypeUtils.convertType(method.getChildren(TYPE).getFirst());
+        var returnType = normaliseType(TypeUtils.convertType(method.getChildren(TYPE).getFirst()));
 
 
         var params = method.getChildren(PARAMS).getFirst().getChildren(PARAM).stream()
-                .map(param -> new Symbol(TypeUtils.convertType(param.getChildren(TYPE).getFirst()), param.get(JmmAttributes.PARAM.NAME)))
+                .map(param -> new Symbol(normaliseType(TypeUtils.convertType(param.getChildren(TYPE).getFirst())), param.get(JmmAttributes.PARAM.NAME)))
                 .toList();
 
         var locals = method.getChildren(VAR_DECL).stream()
-                .map(varDecl -> new Symbol(TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst()), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                .map(varDecl -> new Symbol(normaliseType(TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst())), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
                 .toList();
+        
+        var visibility = method.hasAttribute("visibility") ?
+            switch (method.get("visibility")) {
+                case "public" -> Visibility.PUBLIC;
+                case "protected" -> Visibility.PROTECTED;
+                case "private" -> Visibility.PRIVATE;
+                default -> null;
+        } : Visibility.PACKAGE_PROTECTED;
 
-        var visibility =  Visibility.PUBLIC;
+
         var isStatic = method.getBoolean(JmmAttributes.METHOD_DECL.IS_STATIC, false);
         return new MethodSymbol(methodName, returnType, params, locals, isStatic, visibility);
     }
@@ -136,7 +151,22 @@ public class JmmSymbolTableBuilder {
             this.reports.add(newError(classDecl, "'" + superName + "' is not a super class"));
         }
         return superQualifiedName;
+    }
 
+    // Function to get the fully qualified name from the object, either from same file or imports
+    private JmmType normaliseType(JmmType type) {
+        if (!type.isClass()) return type;
+
+        // if it is from own class, just get the fully qualified name
+        var name = type.asClass().name();
+        if (name.equals(className)) {
+            return JmmClassType.ofInstance(declaredClasses.get(className), false);
+        }
+
+        // if not, find the imported classes' fully qualified name
+        return imports.stream().filter(i -> i.endsWith("." + name))
+                .findFirst().<JmmType>map(i -> JmmClassType.ofInstance(i, true))
+                .orElse(type);
     }
 
 }
