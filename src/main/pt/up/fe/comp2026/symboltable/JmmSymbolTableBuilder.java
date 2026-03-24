@@ -74,11 +74,19 @@ public class JmmSymbolTableBuilder {
         }
         declaredClasses.put(className, fullyQualifiedName);
 
+        var importAll = root.getChildren(IMPORT_DECL).stream()
+                .map(imp -> String.join(".", imp.getObjectAsList("path", String.class)))
+                .distinct()
+                .toList();
+        imports.addAll(importAll);
+
+        // Get super class
+        String superQualifiedName = classDecl.hasAttribute("extname") ? getSuperFullyQualifiedName(classDecl) : null;
 
         var methods = buildMethods(classDecl);
         var fields = buildFields(classDecl);
 
-        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, null, fields, methods, importer);
+        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, superQualifiedName, fields, methods, importer);
 
         return new SymbolTableBuilderResult(symbolTable, reports);
     }
@@ -118,5 +126,17 @@ public class JmmSymbolTableBuilder {
         return new MethodSymbol(methodName, returnType, params, locals, isStatic, visibility);
     }
 
+    private String getSuperFullyQualifiedName(JmmNode classDecl) {
+        var superName = classDecl.get("extname");
+        String superQualifiedName = imports.stream()
+                .filter(imp -> imp.endsWith('.' + superName))
+                .findFirst()
+                .orElse(null);
+        if (superQualifiedName == null) {
+            this.reports.add(newError(classDecl, "'" + superName + "' is not a super class"));
+        }
+        return superQualifiedName;
+
+    }
 
 }
