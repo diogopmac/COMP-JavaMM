@@ -113,14 +113,29 @@ public class JmmSymbolTableBuilder {
 
         var returnType = normaliseType(TypeUtils.convertType(method.getChildren(TYPE).getFirst()));
 
+        HashMap<String, Symbol> paramMap = new HashMap<>();
+        for (var param : method.getChildren(PARAMS).getFirst().getChildren(PARAM)) {
+            var name = param.get(JmmAttributes.PARAM.NAME);
+            if (paramMap.containsKey(name)) {
+                reports.add(newError(param, String.format("Parameter '%s' is defined more than once.", name)));
+            } else {
+                paramMap.put(name, new Symbol(normaliseType(TypeUtils.convertType(param.getChildren(TYPE).getFirst())), name));
+            }
+        }
+        List<Symbol> params = new ArrayList<>(paramMap.values());
 
-        var params = method.getChildren(PARAMS).getFirst().getChildren(PARAM).stream()
-                .map(param -> new Symbol(normaliseType(TypeUtils.convertType(param.getChildren(TYPE).getFirst())), param.get(JmmAttributes.PARAM.NAME)))
-                .toList();
-
-        var locals = method.getChildren(VAR_DECL).stream()
-                .map(varDecl -> new Symbol(normaliseType(TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst())), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
-                .toList();
+        HashMap<String, Symbol> localMap = new HashMap<>();
+        for (var local : method.getChildren(VAR_DECL)) {
+            var name = local.get(JmmAttributes.VAR_DECL.NAME);
+            if (localMap.containsKey(name)) {
+                reports.add(newError(local, String.format("Local variable '%s' is defined more than once.", name)));
+            } else if (paramMap.containsKey(name)) {
+                reports.add(newError(local, String.format("Local variable '%s' has same name as parameter.", name)));
+            } else {
+                localMap.put(name, new Symbol(normaliseType(TypeUtils.convertType(local.getChildren(TYPE).getFirst())), name));
+            }
+        }
+        List<Symbol> locals = new ArrayList<>(localMap.values());
         
         var visibility = method.hasAttribute("visibility") ?
             switch (method.get("visibility")) {
