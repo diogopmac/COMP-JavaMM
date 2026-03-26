@@ -13,6 +13,7 @@ public class UndeclaredVariable extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(JmmKind.METHOD_DECL, this::visitMethodDecl);
         addVisit(JmmKind.VAR_REF_EXPR, this::visitVarRefExpr);
+        addVisit(JmmKind.ACCESS_OBJECT, this::visitAccess);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -30,8 +31,22 @@ public class UndeclaredVariable extends AnalysisVisitor {
         if (currentMethod.getLocalVariable(varRefName).isPresent())
             return null;
 
+        if (table.getField(varRefName).isPresent())
+            return null;
+
         var message = String.format("Variable %s does no exist.", varRefName);
         addReport(newError(varRefExpr, message));
+        return null;
+    }
+
+    private Void visitAccess(JmmNode accessExpr, SymbolTable table) {
+        var varName = accessExpr.get("name");
+
+        if (!accessExpr.getChildren(JmmKind.THIS).isEmpty() && table.getField(varName).isPresent())
+            return null;
+
+        var message = String.format("Variable %s does no exist.", varName);
+        addReport(newError(accessExpr, message));
         return null;
     }
 }
