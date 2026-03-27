@@ -78,6 +78,12 @@ public class JmmSymbolTableBuilder {
                 .map(imp -> String.join(".", imp.getObjectAsList("path", String.class)))
                 .distinct()
                 .toList();
+        // Check if imported classes actually exist
+        for (var imp : importAll) {
+            if (!importer.isImplicitImport(imp) && !importer.inClassPath(imp)) {
+                reports.add(newError(root, "Imported class '" + imp + "' does not exist"));
+            }
+        }
         imports.addAll(importAll);
 
         // Get super class
