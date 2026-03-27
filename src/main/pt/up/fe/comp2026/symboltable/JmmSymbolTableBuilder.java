@@ -158,6 +158,10 @@ public class JmmSymbolTableBuilder {
 
     private String getSuperFullyQualifiedName(JmmNode classDecl) {
         var superName = classDecl.get("extname");
+
+        // if the extended class is an implicit class (like object), just return the simple name
+        if (importer.isImplicitImport(superName)) return superName;
+
         String superQualifiedName = imports.stream()
                 .filter(imp -> imp.endsWith('.' + superName))
                 .findFirst()
