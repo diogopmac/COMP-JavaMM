@@ -1,11 +1,9 @@
 package pt.up.fe.comp;
 
-class Calculator {
-    public static int calc(int a) {
-        int b;
-        int c;
-        b = 3;
-        c = a * b;
-        return c;
+class LocalMethodExistsFail {
+    int method1() {
+        int a;
+        a = this.nonexistingMethod();
+        return a;
     }
 }
