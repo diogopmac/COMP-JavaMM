@@ -120,7 +120,7 @@ public class TypeUtils {
 
         JmmNode methodNode = varRefExpr;
         while (methodNode != null && !JmmKind.METHOD_DECL.check(methodNode)) {
-            methodNode = methodNode.getParent().orElse(null);
+            methodNode = methodNode.getParent();
         }
         if (methodNode == null) {
             throw new RuntimeException("Variable reference not inside a method: " + varName);
@@ -132,13 +132,13 @@ public class TypeUtils {
         );
 
         var local = method.getLocalVariable(varName);
-        if (local.isPresent()) return local.get().getType();
+        if (local.isPresent()) return local.get().type();
 
         var param = method.getParameter(varName);
-        if (param.isPresent()) return param.get().getType();
+        if (param.isPresent()) return param.get().type();
 
         var field = table.getField(varName);
-        if (field.isPresent()) return field.get().getType();
+        if (field.isPresent()) return field.get().type();
 
         throw new RuntimeException("Variable not found: " + varName);
     }
