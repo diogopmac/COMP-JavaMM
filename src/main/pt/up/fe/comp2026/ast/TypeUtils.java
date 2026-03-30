@@ -43,6 +43,10 @@ public class TypeUtils {
         return JmmPrimitiveType.INT;
     }
 
+    public static JmmPrimitiveType booleanType() {
+        return JmmPrimitiveType.BOOLEAN;
+    }
+
     public static JmmType convertType(JmmNode typeNode) {
         assert (TYPE.check(typeNode));
 
@@ -70,8 +74,10 @@ public class TypeUtils {
     public JmmType getExprType(JmmNode expr) {
         return switch (expr.getKind()) {
             case INTEGER_LITERAL -> intType();
+            case BOOLEAN_LITERAL -> booleanType();
             case BINARY_OP -> getBinExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
+            case NEGATION -> booleanType();
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
@@ -101,15 +107,40 @@ public class TypeUtils {
         String operator = binaryExpr.get("op");
 
         return switch (operator) {
-            case "+", "*" -> intType();
+            case "+", "*", "-", "/", "%" -> intType();
+            case "==", "!=", "<", ">", "<=", ">=", "&&", "||" -> booleanType();
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };
     }
 
     private JmmType getVarExprType(JmmNode varRefExpr) {
-        System.out.println("[TODO] TypeUtils.getVarExprType(): Implement type inference for VarExpr. You will need to determine in which method the VarRef is and use the symbol table");
-        return intType();
+
+        String varName = varRefExpr.get("name");
+
+        JmmNode methodNode = varRefExpr;
+        while (methodNode != null && !JmmKind.METHOD_DECL.check(methodNode)) {
+            methodNode = methodNode.getParent();
+        }
+        if (methodNode == null) {
+            throw new RuntimeException("Variable reference not inside a method: " + varName);
+        }
+
+        var signature = getMethodDeclSignature(methodNode);
+        var method = table.getMethod(signature).orElseThrow(
+                () -> new RuntimeException("Method not found in symbol table: " + signature)
+        );
+
+        var local = method.getLocalVariable(varName);
+        if (local.isPresent()) return local.get().type();
+
+        var param = method.getParameter(varName);
+        if (param.isPresent()) return param.get().type();
+
+        var field = table.getField(varName);
+        if (field.isPresent()) return field.get().type();
+
+        throw new RuntimeException("Variable not found: " + varName);
     }
 
 }
