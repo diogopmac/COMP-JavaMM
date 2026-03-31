@@ -5,7 +5,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
-public class EntityOperations extends AnalysisVisitor {
+public class ArithmeticLogicalOperations extends AnalysisVisitor {
 
     @Override
     public void buildVisitor() {

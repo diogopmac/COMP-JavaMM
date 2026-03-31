@@ -92,7 +92,6 @@ public class TypeUtils {
         // Get name of the method
         var methodName = methodDecl.get("name");
 
-        System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
         var params = methodDecl.getChildren(PARAMS).getFirst()
                 .getChildren(PARAM).stream()
                 .map(param -> convertType(param.getChildren(TYPE).getFirst()))
