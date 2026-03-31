@@ -9,6 +9,7 @@ import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class UndeclaredCall extends AnalysisVisitor {
@@ -17,6 +18,7 @@ public class UndeclaredCall extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(JmmKind.FUNCTION_CALL, this::visitCalls);
+        addVisit(JmmKind.NEW_OBJECT, this::visitInstantiations);
     }
 
     private Void visitCalls(JmmNode call, SymbolTable table) {
@@ -80,6 +82,68 @@ public class UndeclaredCall extends AnalysisVisitor {
         }
 
         return null;
+    }
+
+    private Void visitInstantiations(JmmNode call, SymbolTable table) {
+        this.importer = Importer.fromThisClassPath();
+
+        List<JmmNode> children = call.getChildren();
+        String calledName = call.get("name");
+
+        // Try self import
+        if (Objects.equals(calledName, table.getClassName())) {
+            if (children.size() > 1) {
+                if (checkForConstructor(call, table, children, calledName)) return null;
+            }
+            else return null;
+        }
+
+        // Try Implicit Import
+        else if (importer.isImplicitImport(calledName)) {
+            Optional<SymbolTable> extTable = importer.tryImplicitImport(calledName);
+            if (extTable.isPresent() && Objects.equals(extTable.get().getClassName(), calledName)) {
+                if (children.size() > 1) {
+                    if (checkForConstructor(call, table, children, calledName)) return null;
+                } else return null;
+            }
+            addReport(newError(call, String.format("Implicit Class '%s' does not exist.", calledName)));
+        }
+        // Try imported classes
+        else {
+            List<String> imports = table.getImports();
+
+            for (String imp : imports) {
+                Optional<SymbolTable> impTable = importer.getSymbolTableOf(imp);
+                if (impTable.isPresent()) {
+                    if (Objects.equals(impTable.get().getClassName(), calledName)) {
+                        if (children.size() > 1) {
+                            if (checkForConstructor(call, table, children, calledName)) return null;
+                        } else return null;
+                    }
+                }
+            }
+            addReport(newError(call, String.format("Imported Class '%s' does not exist.", calledName)));
+        }
+
+        return null;
+    }
+
+    private boolean checkForConstructor(JmmNode call, SymbolTable table, List<JmmNode> children, String calledName) {
+        List<JmmNode> args = children.subList(1, children.size());
+        List<JmmType> argTypes = args.stream().map(arg -> TypeUtils.with(table).getExprType(arg)).toList();
+
+        if (!args.isEmpty()) {
+            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
+            if (!candidateMethods.isEmpty()) {
+                for (MethodSymbol method : candidateMethods) {
+                    if (matches(method, argTypes)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+        return false;
     }
 
     private boolean searchMethod(List<JmmType> argTypes, String calledName, SymbolTable importedTable) {
