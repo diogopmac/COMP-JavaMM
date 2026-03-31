@@ -1,9 +1,18 @@
 package pt.up.fe.comp;
 
-class LocalMethodExistsFail {
+import java.util.Date;
+
+class InstantiateImportedClassOk {
     int method1() {
-        int a;
-        a = this.nonexistingMethod();
-        return a;
+        Date d;
+        int i;
+        boolean b;
+        Exception e;
+
+        d = new Date();
+        i = 2;
+        b = false;
+        e = new Exception();
+        return i;
     }
 }

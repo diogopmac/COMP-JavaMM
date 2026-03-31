@@ -12,19 +12,11 @@ import java.util.List;
 import java.util.Optional;
 
 public class UndeclaredCall extends AnalysisVisitor {
-    private MethodSymbol currentMethod;
     private Importer importer;
 
     @Override
     public void buildVisitor() {
-        addVisit(JmmKind.METHOD_DECL, this::visitMethodDecl);
         addVisit(JmmKind.FUNCTION_CALL, this::visitCalls);
-    }
-
-    private Void visitMethodDecl(JmmNode method, SymbolTable table) {
-        var signature = TypeUtils.with(table).getMethodDeclSignature(method);
-        currentMethod = table.getMethod(signature).orElseThrow();
-        return null;
     }
 
     private Void visitCalls(JmmNode call, SymbolTable table) {
@@ -62,15 +54,9 @@ public class UndeclaredCall extends AnalysisVisitor {
                         .or(() -> importer.tryImplicitImport(extName));
 
                 if (extTable.isPresent()) {
-                    List<MethodSymbol> extMethods = extTable.get().getMethods(calledName);
-                    if (!extMethods.isEmpty()) {
-                        for (MethodSymbol method : extMethods) {
-                            if (matches(method, argTypes)) {
-                                return null;
-                            }
-                        }
-                    }
+                    if (searchMethod(argTypes, calledName, extTable.get())) return null;
                 }
+
                 addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
             }
             else {
@@ -78,16 +64,36 @@ public class UndeclaredCall extends AnalysisVisitor {
             }
 
         } else if (JmmKind.VAR_REF_EXPR.check(receiver)) {
-            // TODO
+            String calledName = call.get("name");
 
-        } else if (JmmKind.NEW_OBJECT.check(receiver)) {
-            // TODO
+            for (String importedClass : table.getImports()) {
+                Optional<SymbolTable> importedTable = importer.getSymbolTableOf(importedClass);
+
+                if (importedTable.isPresent()) {
+                    if (searchMethod(argTypes, calledName, importedTable.get())) return null;
+                }
+            }
+            addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
 
         } else {
             addReport(newError(call, "Unsupported receiver type."));
         }
 
         return null;
+    }
+
+    private boolean searchMethod(List<JmmType> argTypes, String calledName, SymbolTable importedTable) {
+        List<MethodSymbol> importedMethods = importedTable.getMethods(calledName);
+
+        if (!importedMethods.isEmpty()) {
+            for (MethodSymbol method : importedMethods) {
+                if (matches(method, argTypes)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private boolean matches(MethodSymbol m, List<JmmType> argTypes) {
