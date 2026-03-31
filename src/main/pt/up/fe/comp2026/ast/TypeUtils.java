@@ -76,6 +76,7 @@ public class TypeUtils {
             case INTEGER_LITERAL -> intType();
             case BOOLEAN_LITERAL -> booleanType();
             case BINARY_OP -> getBinExprType(expr);
+            case UNARY_OP -> getUniExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
             case NEGATION -> booleanType();
             default ->
@@ -111,6 +112,16 @@ public class TypeUtils {
             case "==", "!=", "<", ">", "<=", ">=", "&&", "||" -> booleanType();
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
+        };
+    }
+
+    private JmmType getUniExprType(JmmNode unaryExpr) {
+        String operator = unaryExpr.get("op");
+
+        return switch(operator) {
+            case "++", "--", "+", "-" -> intType();
+            default ->
+                    throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + unaryExpr + "'");
         };
     }
 

@@ -10,6 +10,7 @@ public class EntityOperations extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(JmmKind.BINARY_OP, this::visitBinaryOp);
+        addVisit(JmmKind.UNARY_OP, this::visitUnaryOp);
     }
 
     private Void visitBinaryOp(JmmNode operation, SymbolTable table) {
@@ -44,6 +45,18 @@ public class EntityOperations extends AnalysisVisitor {
             }
 
         }
+        return null;
+    }
+
+    private Void visitUnaryOp(JmmNode operation, SymbolTable table) {
+        var entity = TypeUtils.with(table).getExprType(operation.getChildren().getFirst());
+        var op = operation.get("op");
+
+        if (!entity.equals(TypeUtils.intType())) {
+            var message = String.format("Unary operation %s requires integer.", op);
+            addReport(newError(operation, message));
+        }
+
         return null;
     }
 }
