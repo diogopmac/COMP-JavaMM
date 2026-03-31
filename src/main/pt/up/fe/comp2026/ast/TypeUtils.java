@@ -79,6 +79,7 @@ public class TypeUtils {
             case UNARY_OP -> getUniExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
             case NEGATION -> booleanType();
+            case PARENTHESIS_EXPR -> getExprType(expr.getChildren().getFirst());
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };

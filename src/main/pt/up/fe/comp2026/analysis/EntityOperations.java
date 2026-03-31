@@ -11,6 +11,7 @@ public class EntityOperations extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(JmmKind.BINARY_OP, this::visitBinaryOp);
         addVisit(JmmKind.UNARY_OP, this::visitUnaryOp);
+        addVisit(JmmKind.NEGATION, this::visitNegation);
     }
 
     private Void visitBinaryOp(JmmNode operation, SymbolTable table) {
@@ -55,6 +56,18 @@ public class EntityOperations extends AnalysisVisitor {
         if (!entity.equals(TypeUtils.intType())) {
             var message = String.format("Unary operation %s requires integer.", op);
             addReport(newError(operation, message));
+        }
+
+        return null;
+    }
+
+    private Void visitNegation(JmmNode negation, SymbolTable table) {
+
+        var exprType = TypeUtils.with(table).getExprType(negation.getChildren().getFirst());
+
+        if(!exprType.equals((TypeUtils.booleanType()))) {
+            var message = "Negation '!' requires a boolean expression.";
+            addReport(newError(negation, message));
         }
 
         return null;
