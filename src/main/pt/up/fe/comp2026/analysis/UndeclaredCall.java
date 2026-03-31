@@ -1,6 +1,7 @@
 package pt.up.fe.comp2026.analysis;
 
 import pt.up.fe.comp.jmm.analysis.table.MethodSymbol;
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
@@ -8,6 +9,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,6 +27,19 @@ public class UndeclaredCall extends AnalysisVisitor {
         this.importer = Importer.fromThisClassPath();
 
         List<JmmNode> children = call.getChildren();
+
+        // No argument implicit call
+        if (children.isEmpty()) {
+            String calledName = call.get("name");
+            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
+
+            if (!candidateMethods.isEmpty()) {
+                for (MethodSymbol method : candidateMethods) {
+                    if (Objects.equals(method.name(), calledName)) return null;
+                }
+                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
+            }
+        }
 
         // Get type of call (this, new, or reference)
         JmmNode receiver = children.getFirst();
@@ -77,7 +92,28 @@ public class UndeclaredCall extends AnalysisVisitor {
             }
             addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
 
-        } else {
+        }
+        // For nested functions, recursively call visitCalls with the receiver
+        else if (JmmKind.FUNCTION_CALL.check(receiver)) {
+            visitCalls(receiver, table);
+        }
+        // Implicit call WITH arguments
+        else if (!argTypes.isEmpty()) {
+            String calledName = call.get("name");
+            List<JmmType> implicitTypes = children.stream().map(arg -> TypeUtils.with(table).getExprType(arg)).toList();
+
+            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
+
+            if (!candidateMethods.isEmpty()) {
+                for (MethodSymbol method : candidateMethods) {
+                    if (matches(method, implicitTypes)) {
+                        return null;
+                    }
+                }
+                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
+            }
+        }
+        else {
             addReport(newError(call, "Unsupported receiver type."));
         }
 
@@ -92,19 +128,14 @@ public class UndeclaredCall extends AnalysisVisitor {
 
         // Try self import
         if (Objects.equals(calledName, table.getClassName())) {
-            if (children.size() > 1) {
-                if (checkForConstructor(call, table, children, calledName)) return null;
-            }
-            else return null;
+            if (checkForConstructorImplicit(call, table, children, calledName)) return null;
         }
 
         // Try Implicit Import
         else if (importer.isImplicitImport(calledName)) {
             Optional<SymbolTable> extTable = importer.tryImplicitImport(calledName);
             if (extTable.isPresent() && Objects.equals(extTable.get().getClassName(), calledName)) {
-                if (children.size() > 1) {
-                    if (checkForConstructor(call, table, children, calledName)) return null;
-                } else return null;
+                if (checkForConstructorImplicit(call, table, children, calledName)) return null;
             }
             addReport(newError(call, String.format("Implicit Class '%s' does not exist.", calledName)));
         }
@@ -116,9 +147,7 @@ public class UndeclaredCall extends AnalysisVisitor {
                 Optional<SymbolTable> impTable = importer.getSymbolTableOf(imp);
                 if (impTable.isPresent()) {
                     if (Objects.equals(impTable.get().getClassName(), calledName)) {
-                        if (children.size() > 1) {
-                            if (checkForConstructor(call, table, children, calledName)) return null;
-                        } else return null;
+                        if (checkForConstructor(call, table, children, calledName, impTable.get())) return null;
                     }
                 }
             }
@@ -128,22 +157,57 @@ public class UndeclaredCall extends AnalysisVisitor {
         return null;
     }
 
-    private boolean checkForConstructor(JmmNode call, SymbolTable table, List<JmmNode> children, String calledName) {
-        List<JmmNode> args = children.subList(1, children.size());
-        List<JmmType> argTypes = args.stream().map(arg -> TypeUtils.with(table).getExprType(arg)).toList();
+    private boolean checkForConstructorImplicit(JmmNode call, SymbolTable table, List<JmmNode> children, String calledName){
+        List<JmmNode> args = (!children.isEmpty() ? children : Collections.emptyList());
+        List<JmmType> argTypes = args.stream()
+                .map(arg -> TypeUtils.with(table).getExprType(arg))
+                .toList();
 
-        if (!args.isEmpty()) {
-            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
-            if (!candidateMethods.isEmpty()) {
-                for (MethodSymbol method : candidateMethods) {
-                    if (matches(method, argTypes)) {
-                        return true;
-                    }
-                }
+        List<MethodSymbol> candidateMethods = table.getMethods(calledName);
+        if (candidateMethods.isEmpty()) {
+            if (!argTypes.isEmpty()) {
+                addReport(newError(call, String.format("NULL Constructor '%s' does not take arguments.", calledName)));
+                return false;
+            }
+            return true;
+        }
+        for (MethodSymbol method : candidateMethods) {
+            if (matches(method, argTypes)) return true;
+        }
+        addReport(newError(call, String.format("NULL Constructor '%s' does not match the given arguments.", calledName)));
+        return false;
+    }
+
+    private boolean checkForConstructor(JmmNode call, SymbolTable table, List<JmmNode> children, String calledName, SymbolTable impTable) {
+        List<JmmNode> args = (!children.isEmpty() ? children : Collections.emptyList());
+        List<JmmType> argTypes = args.stream()
+                .map(arg -> TypeUtils.with(table).getExprType(arg))
+                .toList();
+
+        List<Symbol> fields = impTable.getFields();
+
+        if (fields.isEmpty()) {
+            if (!argTypes.isEmpty()) {
+                addReport(newError(call, String.format("Constructor '%s' does not take arguments.", calledName)));
+                return false;
+            }
+            return true;
+        }
+
+        if (fields.size() != argTypes.size()) {
+            addReport(newError(call, String.format("Constructor '%s' does not match the number of given arguments.", calledName)));
+            return false;
+        }
+
+        for (int i = 0; i < fields.size(); i++) {
+            System.out.println(fields.get(i));
+            if (!fields.get(i).type().equals(argTypes.get(i))) {
+                addReport(newError(call, String.format("Constructor '%s' does not match the given arguments.", calledName)));
+                return false;
             }
         }
-        addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
-        return false;
+        return true;
+
     }
 
     private boolean searchMethod(List<JmmType> argTypes, String calledName, SymbolTable importedTable) {

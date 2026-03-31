@@ -1,11 +1,9 @@
 package pt.up.fe.comp;
 
-class Calculator {
-    public static int calc(int a) {
-        int b;
-        int c;
-        b = 3;
-        c = a * b;
-        return c;
-    }
-}
+import examples.Pair;
+                class Main {
+                    void foo(){
+                        Pair p;
+                        p = new Pair(1,2);
+                    }
+                }
