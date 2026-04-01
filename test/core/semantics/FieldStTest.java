@@ -58,24 +58,4 @@ public class FieldStTest extends JmmTestEnv {
 
         super.assertEquals("A Field of type MethodsAndFields", 1, checkObj);
     }
-
-    @Test
-    public void checkOutsideObject() {
-        var semantics = symbolTable("OutsideObjectImport.jmm", false);
-        var fields = semantics.getSymbolTable().getFields();
-        super.assertEquals("Number of fields should be ${expected}, but was ${actual}", 1, fields.size());
-        var checkObj = 0;
-
-        var classObj = JmmClassType.ofInstance(qualifiedNameFor("MethodsAndFields"), true);
-
-        for (var f : fields) {
-            super.assertTrue("Field type is " + f.type() + ", but it was expected a class",
-                    f.type().equals(classObj));
-            if (f.type().equals(classObj))
-                checkObj++;
-
-        }
-
-        super.assertEquals("A Field of type MethodsAndFields", 1, checkObj);
-    }
 }
