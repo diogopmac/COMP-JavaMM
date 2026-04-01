@@ -76,8 +76,10 @@ public class TypeUtils {
             case INTEGER_LITERAL -> intType();
             case BOOLEAN_LITERAL -> booleanType();
             case BINARY_OP -> getBinExprType(expr);
+            case UNARY_OP -> getUniExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
             case NEGATION -> booleanType();
+            case PARENTHESIS_EXPR -> getExprType(expr.getChildren().getFirst());
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
@@ -90,7 +92,6 @@ public class TypeUtils {
         // Get name of the method
         var methodName = methodDecl.get("name");
 
-        System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
         var params = methodDecl.getChildren(PARAMS).getFirst()
                 .getChildren(PARAM).stream()
                 .map(param -> convertType(param.getChildren(TYPE).getFirst()))
@@ -111,6 +112,16 @@ public class TypeUtils {
             case "==", "!=", "<", ">", "<=", ">=", "&&", "||" -> booleanType();
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
+        };
+    }
+
+    private JmmType getUniExprType(JmmNode unaryExpr) {
+        String operator = unaryExpr.get("op");
+
+        return switch(operator) {
+            case "++", "--", "+", "-" -> intType();
+            default ->
+                    throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + unaryExpr + "'");
         };
     }
 
