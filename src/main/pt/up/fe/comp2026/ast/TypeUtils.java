@@ -80,6 +80,7 @@ public class TypeUtils {
             case VAR_REF_EXPR -> getVarExprType(expr);
             case NEGATION -> booleanType();
             case PARENTHESIS_EXPR -> getExprType(expr.getChildren().getFirst());
+            case NEW_OBJECT -> JmmClassType.ofInstance(expr.get("name"), false);
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
