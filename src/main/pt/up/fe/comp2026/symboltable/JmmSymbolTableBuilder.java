@@ -119,7 +119,7 @@ public class JmmSymbolTableBuilder {
 
         var returnType = normaliseType(TypeUtils.convertType(method.getChildren(TYPE).getFirst()));
 
-        HashMap<String, Symbol> paramMap = new HashMap<>();
+        LinkedHashMap<String, Symbol> paramMap = new LinkedHashMap<>();
         for (var param : method.getChildren(PARAMS).getFirst().getChildren(PARAM)) {
             var name = param.get(JmmAttributes.PARAM.NAME);
             if (paramMap.containsKey(name)) {
@@ -130,7 +130,7 @@ public class JmmSymbolTableBuilder {
         }
         List<Symbol> params = new ArrayList<>(paramMap.values());
 
-        HashMap<String, Symbol> localMap = new HashMap<>();
+        LinkedHashMap<String, Symbol> localMap = new LinkedHashMap<>();
         for (var local : method.getChildren(VAR_DECL)) {
             var name = local.get(JmmAttributes.VAR_DECL.NAME);
             if (localMap.containsKey(name)) {

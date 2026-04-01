@@ -29,7 +29,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
         return List.of(
                 new UndeclaredVariable(),
                 new ConditionIsBoolean(),
-                new UndeclaredCall()
+                new UndeclaredCall(),
+                new ArithmeticLogicalOperations()
         );
     }
 
