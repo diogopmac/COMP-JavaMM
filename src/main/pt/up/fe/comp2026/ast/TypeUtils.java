@@ -81,6 +81,7 @@ public class TypeUtils {
             case NEGATION -> booleanType();
             case PARENTHESIS_EXPR -> getExprType(expr.getChildren().getFirst());
             case NEW_OBJECT -> JmmClassType.ofInstance(expr.get("name"), false);
+            case FUNCTION_CALL -> getMethodCallType(expr);
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
@@ -153,6 +154,17 @@ public class TypeUtils {
         if (field.isPresent()) return field.get().type();
 
         throw new RuntimeException("Variable not found: " + varName);
+    }
+
+    private JmmType getMethodCallType(JmmNode functionCall) {
+        var methodName = functionCall.get("name");
+        var method = table.getMethods().stream()
+                .filter(m -> m.name().equals(methodName))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Method not found: " + methodName));
+
+        return method.returnType();
+
     }
 
 }
