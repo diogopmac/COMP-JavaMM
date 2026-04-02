@@ -31,7 +31,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new ConditionIsBoolean(),
                 new UndeclaredCall(),
                 new ArithmeticLogicalOperations(),
-                new ValidReturn()
+                new ValidReturn(),
+                new AssignmentMethod()
         );
     }
 

@@ -127,11 +127,8 @@ public class TypeUtils {
         };
     }
 
-    private JmmType getVarExprType(JmmNode varRefExpr) {
-
-        String varName = varRefExpr.get("name");
-
-        JmmNode methodNode = varRefExpr;
+    public JmmType getVarType(String varName, JmmNode varRef) {
+        JmmNode methodNode = varRef;
         while (methodNode != null && !JmmKind.METHOD_DECL.check(methodNode)) {
             methodNode = methodNode.getParent();
         }
@@ -154,6 +151,10 @@ public class TypeUtils {
         if (field.isPresent()) return field.get().type();
 
         throw new RuntimeException("Variable not found: " + varName);
+    }
+
+    private JmmType getVarExprType(JmmNode varRefExpr) {
+        return getVarType(varRefExpr.get("name"), varRefExpr);
     }
 
     private JmmType getMethodCallType(JmmNode functionCall) {
