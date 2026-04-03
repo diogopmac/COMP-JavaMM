@@ -21,7 +21,9 @@ public class AssignThis extends AnalysisVisitor {
         var leftType = typeUtils.getVarType(assignStmt.get("var"), assignStmt);
         var thisType = typeUtils.getExprType(rightExpr);
 
-        if (!leftType.equals(thisType)) {
+        var parentClass = table.getSuper();
+
+        if (!leftType.equals(thisType) && !leftType.asClass().name().equals(parentClass)) {
             addReport(newError(assignStmt, String.format(
                     "Cannot assign 'this' (type '%s') to variable of type '%s'.",
                     thisType, leftType
