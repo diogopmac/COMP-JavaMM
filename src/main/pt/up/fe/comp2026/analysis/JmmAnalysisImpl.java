@@ -33,7 +33,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new ArithmeticLogicalOperations(),
                 new ValidReturn(),
                 new AssignMethods(),
-                new AssignThis()
+                new AssignThis(),
+                new AssignObjects()
         );
     }
 
