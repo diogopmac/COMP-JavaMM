@@ -32,7 +32,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new UndeclaredCall(),
                 new ArithmeticLogicalOperations(),
                 new ValidReturn(),
-                new AssignmentMethod()
+                new AssignMethods(),
+                new AssignThis()
         );
     }
 

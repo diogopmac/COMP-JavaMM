@@ -82,6 +82,7 @@ public class TypeUtils {
             case PARENTHESIS_EXPR -> getExprType(expr.getChildren().getFirst());
             case NEW_OBJECT -> JmmClassType.ofInstance(expr.get("name"), false);
             case FUNCTION_CALL -> getMethodCallType(expr);
+            case THIS -> JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
