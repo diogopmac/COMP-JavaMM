@@ -87,7 +87,7 @@ public class TypeUtils {
             case ACCESS_ARRAY -> {
                 var arrayType = getExprType(expr.getChild(0));
                 if (arrayType.isArray()) yield arrayType.asArray().itemType();
-                yield intType(); // fallback
+                yield intType();
             }
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
