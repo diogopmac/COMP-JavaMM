@@ -83,8 +83,12 @@ public class TypeUtils {
             case NEW_OBJECT -> JmmClassType.ofInstance(expr.get("name"), false);
             case FUNCTION_CALL -> getMethodCallType(expr);
             case THIS -> JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
-            case ACCESS_ARRAY -> intType();
             case LENGTH -> intType();
+            case ACCESS_ARRAY -> {
+                var arrayType = getExprType(expr.getChild(0));
+                if (arrayType.isArray()) yield arrayType.asArray().itemType();
+                yield intType();
+            }
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
