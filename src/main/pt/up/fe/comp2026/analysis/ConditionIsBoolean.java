@@ -50,19 +50,38 @@ public class ConditionIsBoolean extends AnalysisVisitor {
     }
 
     private Void visitForCondition(JmmNode forNode, SymbolTable table) {
+        var typeUtils = TypeUtils.with(table);
+        var children = forNode.getChildren();
+        var exprChildren = children.subList(0, children.size() - 1);
 
-        JmmNode condExpr = forNode.getChildren().size() > 1 ? forNode.getChild(1) : null;
+        boolean hasInit = forNode.hasAttribute("var");
+        int condIndex = hasInit ? 1 : 0;
 
-        if (condExpr == null) return null;
+        if (hasInit && !exprChildren.isEmpty()) {
+            try {
+                var leftType = typeUtils.getVarType(forNode.get("var"), forNode);
+                var rightType = typeUtils.getExprType(exprChildren.get(0));
+                if (!leftType.equals(rightType)) {
+                    addReport(newError(forNode, String.format(
+                            "Cannot assign '%s' to variable of type '%s'.",
+                            rightType.toString(), leftType.toString()
+                    )));
+                    return null;
+                }
+            } catch (Exception e) {}
+        }
 
-        var type = TypeUtils.with(table).getExprType(condExpr);
-
-        if (!type.equals(JmmPrimitiveType.BOOLEAN)) {
-            var message = String.format(
-                    "Condition of 'for' must be boolean, but found '%s'.",
-                    type.toString()
-            );
-            addReport(newError(condExpr, message));
+        if (condIndex < exprChildren.size()) {
+            try {
+                var condExpr = exprChildren.get(condIndex);
+                var type = typeUtils.getExprType(condExpr);
+                if (!type.equals(JmmPrimitiveType.BOOLEAN)) {
+                    addReport(newError(condExpr, String.format(
+                            "Condition of 'for' must be boolean, but found '%s'.",
+                            type.toString()
+                    )));
+                }
+            } catch (Exception e) {}
         }
 
         return null;
