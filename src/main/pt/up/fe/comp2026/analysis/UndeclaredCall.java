@@ -90,6 +90,19 @@ public class UndeclaredCall extends AnalysisVisitor {
                     if (searchMethod(argTypes, calledName, importedTable.get())) return null;
                 }
             }
+
+            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
+
+            // Check if method exists in current class
+            if (!candidateMethods.isEmpty()) {
+                for (MethodSymbol method : candidateMethods) {
+                    if (matches(method, argTypes)) {
+                        return null;
+                    }
+                }
+                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
+            }
+
             addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
 
         }
