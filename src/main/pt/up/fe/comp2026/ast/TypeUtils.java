@@ -84,6 +84,7 @@ public class TypeUtils {
             case FUNCTION_CALL -> getMethodCallType(expr);
             case THIS -> JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
             case ACCESS_ARRAY -> intType();
+            case LENGTH -> intType();
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
