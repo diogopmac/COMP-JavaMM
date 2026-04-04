@@ -52,6 +52,7 @@ public class UndeclaredCall extends AnalysisVisitor {
             String calledName = call.get("name");
             List<MethodSymbol> candidateMethods = table.getMethods(calledName);
 
+            var args_mismatch = false;
             // Check if method exists in current class
             if (!candidateMethods.isEmpty()) {
                 for (MethodSymbol method : candidateMethods) {
@@ -59,11 +60,11 @@ public class UndeclaredCall extends AnalysisVisitor {
                         return null;
                     }
                 }
-                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
+                args_mismatch = true;
             }
             // If not, try super class
             // .this methods cannot have imported methods, only inherited
-            else if (table.getSuperFullyQualifiedName() != null) {
+            if (table.getSuperFullyQualifiedName() != null) {
                 String extName = table.getSuperFullyQualifiedName();
 
                 // Try the local import first, implicit second
@@ -75,6 +76,9 @@ public class UndeclaredCall extends AnalysisVisitor {
                 }
 
                 addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+            }
+            if (args_mismatch) {
+                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
             }
             else {
                 addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
@@ -90,7 +94,41 @@ public class UndeclaredCall extends AnalysisVisitor {
                     if (searchMethod(argTypes, calledName, importedTable.get())) return null;
                 }
             }
-            addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+
+            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
+
+            var args_mismatch = false;
+            // Check if method exists in current class
+            if (!candidateMethods.isEmpty()) {
+                for (MethodSymbol method : candidateMethods) {
+                    if (matches(method, argTypes)) {
+                        return null;
+                    }
+                }
+                args_mismatch = true;
+            }
+            // If not, try super class
+            // .this methods cannot have imported methods, only inherited
+            if (table.getSuperFullyQualifiedName() != null) {
+                String extName = table.getSuperFullyQualifiedName();
+
+                // Try the local import first, implicit second
+                Optional<SymbolTable> extTable = importer.getSymbolTableOf(extName)
+                        .or(() -> importer.tryImplicitImport(extName));
+
+                if (extTable.isPresent()) {
+                    if (searchMethod(argTypes, calledName, extTable.get())) return null;
+                }
+
+                addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+            }
+
+            if (args_mismatch) {
+                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
+            }
+            else {
+                addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+            }
 
         }
         // For nested functions, recursively call visitCalls with the receiver
