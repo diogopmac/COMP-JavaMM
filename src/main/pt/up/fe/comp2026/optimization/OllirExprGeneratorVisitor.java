@@ -46,6 +46,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(NEGATION, this::visitNegationExpr);
         addVisit(BINARY_OP, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
+        addVisit(BOOLEAN_LITERAL, this::visitBoolean);
         addVisit(THIS, this::visitThis);
     }
 
@@ -60,6 +61,14 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         var intType = TypeUtils.intType();
         String ollirIntType = ollirTypes.toOllirType(intType);
         String code = node.get("value") + ollirIntType;
+        return new OllirExprResult(code);
+    }
+
+    private OllirExprResult visitBoolean(JmmNode node, Void unused) {
+        var boolType = TypeUtils.booleanType();
+        String ollirBoolType = ollirTypes.toOllirType(boolType);
+        String boolNumber = node.get("value").equals("true") ? "1" : "0";
+        String code =  boolNumber + ollirBoolType;
         return new OllirExprResult(code);
     }
 
@@ -88,8 +97,85 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         return new OllirExprResult(code, computation);
     }
 
+    private OllirExprResult visitAndExpr(JmmNode node, Void unused) {
+        String trueLabel = ollirTypes.nextTemp("if_true");
+        String endLabel = ollirTypes.nextTemp("if_exit");
+
+        JmmType boolType = TypeUtils.booleanType();
+        String boolOllirType = ollirTypes.toOllirType(boolType);
+        String temp = ollirTypes.nextTemp() + boolOllirType;
+
+        var lhs = visit(node.getChild(0));
+        var rhs = visit(node.getChild(1));
+
+        StringBuilder computation = new StringBuilder();
+
+        computation.append(lhs.getComputation());
+        computation.append("if (");
+        computation.append(lhs.getCode());
+        computation.append(") goto ");
+        computation.append(trueLabel);
+        computation.append(END_STMT);
+
+        // false case
+        computation.append(temp).append(SPACE).append(ASSIGN).append(boolOllirType).append(SPACE)
+                .append("0").append(boolOllirType).append(END_STMT);
+        computation.append("goto ").append(endLabel).append(END_STMT);
+
+        // true case
+        computation.append(trueLabel).append(":\n");
+        computation.append(rhs.getComputation());
+        computation.append(temp).append(SPACE).append(ASSIGN).append(boolOllirType).append(SPACE)
+                .append(rhs.getCode()).append(END_STMT);
+
+        computation.append(endLabel).append(":\n");
+
+        return new OllirExprResult(temp, computation);
+    }
+
+    private OllirExprResult visitOrExpr(JmmNode node, Void unused) {
+        String trueLabel = ollirTypes.nextTemp("if_true");
+        String endLabel = ollirTypes.nextTemp("if_exit");
+
+        JmmType boolType = TypeUtils.booleanType();
+        String boolOllirType = ollirTypes.toOllirType(boolType);
+        String temp = ollirTypes.nextTemp() + boolOllirType;
+
+        var lhs = visit(node.getChild(0));
+        var rhs = visit(node.getChild(1));
+
+        StringBuilder computation = new StringBuilder();
+
+        computation.append(lhs.getComputation());
+        computation.append("if (");
+        computation.append(lhs.getCode());
+        computation.append(") goto ");
+        computation.append(trueLabel).append(END_STMT);
+
+        // false case
+        computation.append(rhs.getComputation());
+        computation.append(temp).append(SPACE).append(ASSIGN).append(boolOllirType).append(SPACE)
+                .append(rhs.getCode()).append(END_STMT);
+        computation.append("goto ").append(endLabel).append(END_STMT);
+
+        // true case
+        computation.append(trueLabel).append(":\n");
+        computation.append(temp).append(SPACE).append(ASSIGN).append(boolOllirType).append(SPACE)
+                .append("1").append(boolOllirType).append(END_STMT);
+
+        computation.append(endLabel).append(":\n");
+
+        return new OllirExprResult(temp, computation);
+    }
+
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
         var op = node.get("op");
+
+        if (op.equals("&&")) {
+            return visitAndExpr(node, unused);
+        } else if (op.equals("||")) {
+            return visitOrExpr(node, unused);
+        }
 
         var lhs = visit(node.getChild(0));
         var rhs = visit(node.getChild(1));

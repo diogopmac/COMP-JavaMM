@@ -79,11 +79,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitParams(JmmNode node, Void unused) {
-        StringBuilder code = new StringBuilder();
-
-        node.getChildren().stream().map(this::visit).forEach(code::append);
-
-        return code.toString();
+        return node.getChildren().stream().map(this::visit).collect(Collectors.joining(", "));
     }
 
     private String visitPackageDecl(JmmNode packageDecl, Void unused) {
