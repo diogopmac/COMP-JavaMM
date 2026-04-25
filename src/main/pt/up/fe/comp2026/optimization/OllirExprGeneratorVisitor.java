@@ -1,5 +1,6 @@
 package pt.up.fe.comp2026.optimization;
 
+import org.specs.comp.ollir.Ollir;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
@@ -40,6 +41,14 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(VAR_REF_EXPR, this::visitVarRef);
         addVisit(BINARY_OP, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
+        addVisit(THIS, this::visitThis);
+    }
+
+    private OllirExprResult visitThis(JmmNode node, Void unused) {
+        var type = types.getExprType(node);
+        String ollirThisType = ollirTypes.toOllirType(type);
+        String code = "this" + ollirThisType;
+        return new OllirExprResult(code);
     }
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {

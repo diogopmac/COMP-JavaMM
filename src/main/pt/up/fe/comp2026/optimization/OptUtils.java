@@ -62,8 +62,8 @@ public class OptUtils {
 
         return switch(type) {
             case JmmPrimitiveType p -> "." + toPrimitiveOllirType(p);
-            case JmmArrayType a -> "." + toArrayOllirType(a);
-            case JmmClassType c -> "." + toClassOllirType(c);
+            case JmmArrayType a -> toArrayOllirType(a);
+            case JmmClassType c -> toClassOllirType(c);
             default -> throw new RuntimeException("Unsupported type: " + type);
         };
     }
