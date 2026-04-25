@@ -59,12 +59,31 @@ public class OptUtils {
     }
 
     public String toOllirType(JmmType type) {
-            return "." + toPrimitiveOllirType((JmmPrimitiveType) type);
+
+        return switch(type) {
+            case JmmPrimitiveType p -> "." + toPrimitiveOllirType(p);
+            case JmmArrayType a -> "." + toArrayOllirType(a);
+            case JmmClassType c -> "." + toClassOllirType(c);
+            default -> throw new RuntimeException("Unsupported type: " + type);
+        };
+    }
+
+    private String toArrayOllirType(JmmArrayType type) {
+        return ".array" + toOllirType(type.itemType());
+    }
+
+    private String toClassOllirType(JmmClassType type) {
+        return "." + type.name();
     }
 
     private String toPrimitiveOllirType(JmmPrimitiveType type) {
-        System.out.println("[TODO] OptUtils.toPrimitiveOllirType(): Assumes it is always int, needs to be expanded");
-        return "i32";
+
+        return switch (type) {
+            case VOID -> "V";
+            case BOOLEAN -> "bool";
+            case INT -> "i32";
+            default -> throw new RuntimeException("Unsupported primitive type: " + type);
+        };
     }
 
     public String sanitizeId(String id) {
