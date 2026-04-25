@@ -28,7 +28,7 @@ public class ValidReturn extends AnalysisVisitor {
             }
         } else {
             var return_type = TypeUtils.with(table).getExprType(return_stmt.getChildren(JmmKind.EXPR).getFirst());
-            if (!return_type.equals(method_type)) {
+            if (!return_type.equals(method_type) && !return_type.print().endsWith(method_type.print())) {
                 addReport(newError(method, String.format("Method type %s doesn't match return type %s", method_type, return_type)));
             }
         }

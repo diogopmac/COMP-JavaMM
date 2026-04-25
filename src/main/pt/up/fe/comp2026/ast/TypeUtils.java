@@ -103,7 +103,18 @@ public class TypeUtils {
 
         var params = methodDecl.getChildren(PARAMS).getFirst()
                 .getChildren(PARAM).stream()
-                .map(param -> convertType(param.getChildren(TYPE).getFirst()))
+                .map(param -> {
+                    var typeNode = param.getChildren(TYPE).getFirst();
+                    var type = convertType(typeNode);
+                    if (type instanceof JmmClassType ct) {
+                        return table.getImports().stream()
+                                .filter(imp -> imp.endsWith(ct.name()))
+                                .findFirst()
+                                .map(imp -> JmmClassType.ofInstance(imp, true))
+                                .orElse(ct);
+                    }
+                    return type;
+                })
                 .toList();
 
         // Create method signature with method name and types of parameters

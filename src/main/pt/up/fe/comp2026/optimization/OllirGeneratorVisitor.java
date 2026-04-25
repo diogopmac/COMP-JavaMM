@@ -218,6 +218,20 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(NL);
         code.append(NL);
 
+        for (var field : table.getFields()){
+            var fieldName = field.name();
+            var fieldType = ollirTypes.toOllirType(field.type());
+
+            code.append(".field");
+            code.append(SPACE);
+
+            code.append("public");
+            code.append(SPACE);
+
+            code.append(fieldName);
+            code.append(fieldType);
+            code.append(END_STMT);
+        }
 
         code.append(buildConstructor());
         code.append(NL);
