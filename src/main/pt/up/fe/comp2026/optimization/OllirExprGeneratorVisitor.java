@@ -92,9 +92,13 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         var id = ollirTypes.sanitizeId(node.get("name"));
         JmmType type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type);
+        String code;
 
-
-        String code = id + ollirType;
+        if (table.getField(node.get("name")).isPresent()) {
+            code = "getfield(" + "this." + table.getClassName() + ", " + id + ollirType + ")" + ollirType;
+        } else {
+            code = id + ollirType;
+        }
 
         return new OllirExprResult(code);
 

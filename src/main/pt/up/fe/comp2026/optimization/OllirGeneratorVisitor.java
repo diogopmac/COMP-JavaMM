@@ -29,6 +29,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private final String NL = "\n";
     private final String L_BRACKET = " {\n";
     private final String R_BRACKET = "}\n";
+    private final String COMMA = ",";
+    private final String L_PARENTHESIS = "(";
+    private final String R_PARENTHESIS = ")";
 
 
     private final SymbolTable table;
@@ -104,23 +107,43 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = ollirTypes.sanitizeId(varName) + typeString;
 
-
         var code = new StringBuilder();
 
-        // code to compute the children
-        code.append(rhs.getComputation());
+        if (table.getField(varName).isPresent()) {
+            code.append(rhs.getComputation());
 
-        code.append(varCode);
-        code.append(SPACE);
+            code.append("putfield");
+            code.append(L_PARENTHESIS);
 
-        code.append(ASSIGN);
-        code.append(typeString);
-        code.append(SPACE);
+            code.append("this");
+            code.append(COMMA);
+            code.append(SPACE);
 
-        code.append(rhs.getCode());
+            code.append(varCode);
+            code.append(COMMA);
+            code.append(SPACE);
 
-        code.append(END_STMT);
+            code.append(rhs.getCode());
+            code.append(R_PARENTHESIS);
 
+            code.append(".V");
+            code.append(END_STMT);
+
+        } else {
+            // code to compute the children
+            code.append(rhs.getComputation());
+
+            code.append(varCode);
+            code.append(SPACE);
+
+            code.append(ASSIGN);
+            code.append(typeString);
+            code.append(SPACE);
+
+            code.append(rhs.getCode());
+
+            code.append(END_STMT);
+        }
         return code.toString();
     }
 
