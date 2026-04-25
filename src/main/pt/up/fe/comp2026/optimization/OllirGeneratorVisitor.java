@@ -56,6 +56,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PROGRAM, this::visitProgram);
         addVisit(PACKAGE_DECL, this::visitPackageDecl);
         addVisit(CLASS_DECL, this::visitClass);
+        addVisit(IMPORT_DECL, this::visitImportDecl);
         addVisit(VAR_DECL, this::simpleVarDecl);
         addVisit(PARAM, this::visitParam);
         addVisit(PARAMS, this::visitParams);
@@ -84,6 +85,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitPackageDecl(JmmNode packageDecl, Void unused) {
         return "package " + String.join(".", packageDecl.getObjectAsList("path", String.class)) + ";\n";
+    }
+
+    private String visitImportDecl(JmmNode importDecl, Void unused) {
+        return "import " + String.join(".", importDecl.getObjectAsList("path", String.class)) + ";\n";
     }
 
 
