@@ -42,6 +42,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     @Override
     protected void buildVisitor() {
         addVisit(VAR_REF_EXPR, this::visitVarRef);
+        addVisit(PARENTHESIS_EXPR, this::visitParenthesisExpr);
         addVisit(BINARY_OP, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
         addVisit(THIS, this::visitThis);
@@ -61,6 +62,10 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         return new OllirExprResult(code);
     }
 
+    private OllirExprResult visitParenthesisExpr(JmmNode node, Void unused) {
+        var expr = visit(node.getChild(0));
+        return new OllirExprResult(expr.getCode(), expr.getComputation());
+    }
 
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
         var op = node.get("op");
