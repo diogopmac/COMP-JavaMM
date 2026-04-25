@@ -22,6 +22,9 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private static final String SPACE = " ";
     private static final String ASSIGN = ":=";
     private final String END_STMT = ";\n";
+    private final String COMMA = ",";
+    private final String L_PARENTHESIS = "(";
+    private final String R_PARENTHESIS = ")";
 
     private final SymbolTable table;
 
@@ -92,17 +95,34 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         var id = ollirTypes.sanitizeId(node.get("name"));
         JmmType type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type);
-        String code;
 
         if (table.getField(node.get("name")).isPresent()) {
-            code = "getfield(" + "this." + table.getClassName() + ", " + id + ollirType + ")" + ollirType;
-        } else {
-            code = id + ollirType;
+            StringBuilder computation = new StringBuilder();
+            String temp = ollirTypes.nextTemp() + ollirType;
+
+            computation.append(temp);
+            computation.append(SPACE);
+
+            computation.append(ASSIGN);
+            computation.append(ollirType);
+            computation.append(SPACE);
+
+            computation.append("getfield");
+            computation.append(L_PARENTHESIS);
+            computation.append("this.");
+            computation.append(table.getClassName());
+            computation.append(COMMA);
+            computation.append(SPACE);
+
+            computation.append(id);
+            computation.append(ollirType);
+            computation.append(R_PARENTHESIS);
+            computation.append(ollirType);
+            computation.append(END_STMT);
+
+            return new OllirExprResult(temp, computation);
         }
-
-        return new OllirExprResult(code);
-
+        return new OllirExprResult(id + ollirType);
     }
-
 
 }
