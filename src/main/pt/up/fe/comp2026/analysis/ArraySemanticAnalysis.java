@@ -16,6 +16,7 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
         addVisit(JmmKind.ASSIGN_STMT, this::visitAssign);
         addVisit(JmmKind.LENGTH, this::visitLength);
         addVisit(JmmKind.BINARY_OP, this::visitBinaryOp);
+        addVisit(JmmKind.NEW_ARRAY, this::visitNewArray);
     }
 
     private Void visitArrayAccess(JmmNode accessArray, SymbolTable table) {
@@ -135,6 +136,24 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
                 )));
             }
         } catch (Exception e) {}
+    }
+
+    private Void visitNewArray(JmmNode newArray, SymbolTable table) {
+        var typeUtils = TypeUtils.with(table);
+        var elements = newArray.getChildren();
+
+        for (var element : elements) {
+            try {
+                var elementType = typeUtils.getExprType(element);
+                if (!elementType.equals(JmmPrimitiveType.INT)) {
+                    addReport(newError(element, String.format(
+                            "Array initializer element must be int, but found '%s'.", elementType.toString()
+                    )));
+                }
+            } catch (Exception e) {}
+        }
+
+        return null;
     }
 
     private void visitSimpleAssign(JmmNode assignStmt, SymbolTable table, TypeUtils typeUtils, java.util.List<JmmNode> children) {
