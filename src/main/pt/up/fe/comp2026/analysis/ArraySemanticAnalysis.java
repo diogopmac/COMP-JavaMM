@@ -151,11 +151,20 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
         }
 
         if (JmmKind.NEW_EMPTY_ARRAY.check(valueExpr)) {
-            if (!leftType.isArray()) {
-                addReport(newError(assignStmt, String.format(
-                        "Cannot assign 'new int[]' to non-array type '%s'.", leftType.toString()
-                )));
+
+            var sizeExpr = valueExpr.getChild(0);
+            var sizeType = typeUtils.getExprType(sizeExpr);
+
+            if (!sizeType.equals(JmmPrimitiveType.INT)) {
+                addReport(newError(sizeExpr,
+                        "Array size must be int but found " + sizeType));
             }
+
+            if (!leftType.isArray()) {
+                addReport(newError(assignStmt,
+                        "Cannot assign array to non-array type " + leftType));
+            }
+
             return;
         }
 

@@ -93,6 +93,7 @@ public class TypeUtils {
                 if (arrayType.isArray()) yield arrayType.asArray().itemType();
                 yield intType();
             }
+            case NEW_EMPTY_ARRAY -> JmmArrayType.of(JmmPrimitiveType.INT);
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
