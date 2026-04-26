@@ -69,6 +69,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(IF_STMT, this::visitIfStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
         addVisit(FOR_STMT, this::visitForStmt);
+        addVisit(DO_WHILE_STMT, this::visitDoWhileStmt);
 //        setDefaultVisit(this::defaultVisit);
     }
 
@@ -175,17 +176,18 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String endLabel = ollirTypes.nextTemp("loop_exit");
 
         var varName = node.get("var");
+
         var initExpr = exprVisitor.visit(node.getChild(0));
         JmmType initType = TypeUtils.with(table).getVarType(varName, node);
         var typeString = ollirTypes.toOllirType(initType);
+        var varCode = ollirTypes.sanitizeId(varName) + typeString;
 
         var condition = exprVisitor.visit(node.getChild(1));
 
         var code = new StringBuilder();
 
         code.append(initExpr.getComputation());
-        code.append(varName);
-        code.append(typeString);
+        code.append(varCode);
         code.append(SPACE);
 
         code.append(ASSIGN);
@@ -218,8 +220,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var updateExpr = exprVisitor.visit(node.getChild(2));
 
         code.append(updateExpr.getComputation());
-        code.append(varName);
-        code.append(typeString);
+        code.append(varCode);
         code.append(SPACE);
         code.append(ASSIGN);
         code.append(typeString);
@@ -232,6 +233,28 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(END_STMT);
         code.append(endLabel);
         code.append(":\n");
+
+        return code.toString();
+    }
+
+    private String visitDoWhileStmt(JmmNode node, Void unused) {
+        String bodyLabel = ollirTypes.nextTemp("loop_body");
+
+        var condition = exprVisitor.visit(node.getChild(1));
+        var body = visit(node.getChild(0));
+
+        var code = new StringBuilder();
+
+        code.append(bodyLabel);
+        code.append(":\n");
+        code.append(body);
+
+        code.append(condition.getComputation());
+        code.append("if( ");
+        code.append(condition.getCode());
+        code.append(") goto ");
+        code.append(bodyLabel);
+        code.append(END_STMT);
 
         return code.toString();
     }

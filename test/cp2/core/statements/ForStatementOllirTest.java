@@ -30,5 +30,14 @@ public class ForStatementOllirTest extends OllirTestEnv {
         assertInstExists(CondBranchInstruction.class, method);
         assertInstExists(ReturnInstruction.class, method);
     }
+
+    @Test
+    public void testComplexFor() {
+        var classUnit = toOllir("ForDoWhileNested.jmm");
+        var method = classUnit.getMethods().stream().filter(m -> m.getMethodName().equals("method")).findFirst().orElseThrow();
+
+        assertInstExists(CondBranchInstruction.class, method);
+        assertInstExists(ReturnInstruction.class, method);
+    }
 }
 
