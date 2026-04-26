@@ -1,16 +1,11 @@
 // java
-package core.semantics;
+package cp1.core.semantics;
 
 import org.junit.Test;
-import pt.up.fe.comp.TestUtils;
-import pt.up.fe.comp.jmm.ast.Kind;
 import pt.up.fe.comp.test.env.JmmTestEnv;
-import pt.up.fe.comp2026.jmm.ast.JmmKind;
-
-import static pt.up.fe.comp.cp1.core.parser.RulesNames.*;
 
 public class MySymbolTableTest extends JmmTestEnv {
-    private static final String BASE_PATH = "core/semantics/symboltable/";
+    private static final String BASE_PATH = "cp1/core/semantics/symboltable/";
     private static final String RESOURCES_LOCATION = "test";
 
     public MySymbolTableTest() {

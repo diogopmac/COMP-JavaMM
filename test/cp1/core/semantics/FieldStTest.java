@@ -1,4 +1,4 @@
-package core.semantics;
+package cp1.core.semantics;
 
 import org.junit.Test;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
@@ -6,7 +6,7 @@ import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.test.env.JmmTestEnv;
 
 public class FieldStTest extends JmmTestEnv {
-    private static final String BASE_PATH = "core/semantics/symboltable/";
+    private static final String BASE_PATH = "cp1/core/semantics/symboltable/";
     private static final String RESOURCES_LOCATION = "test";
 
     public FieldStTest() { super(BASE_PATH, RESOURCES_LOCATION); }
