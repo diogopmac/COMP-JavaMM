@@ -1,0 +1,13 @@
+package cp2.core.statements.jmm;
+
+class IfSimpleNoElse {
+
+    public int method(boolean a) {
+        int res;
+        if (a) {
+            res = 1;
+        }
+        return res;
+    }
+}
+

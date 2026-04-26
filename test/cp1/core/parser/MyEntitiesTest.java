@@ -1,4 +1,4 @@
-package core.parser;
+package cp1.core.parser;
 
 import org.junit.Test;
 import pt.up.fe.comp.test.env.JmmTestEnv;

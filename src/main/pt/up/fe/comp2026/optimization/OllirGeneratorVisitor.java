@@ -107,10 +107,13 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         computation.append(trueLabel);
         computation.append(END_STMT);
 
-        var elseExpr = node.getChild(1);
-        var elseBody = visit(elseExpr.getChild(0));
+        if (node.getChildren().size() > 1) {
+            var elseExpr = node.getChild(1);
+            var elseBody = visit(elseExpr.getChild(0));
 
-        computation.append(elseBody);
+            computation.append(elseBody);
+        }
+
         computation.append("goto ");
         computation.append(endLabel);
         computation.append(END_STMT);
