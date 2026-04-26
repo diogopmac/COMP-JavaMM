@@ -1,4 +1,4 @@
-package core.semantics.symboltable;
+package cp1.core.semantics.symboltable;
 
 class MethodsAndFields {
     MethodsAndFields field3;
