@@ -63,8 +63,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PARAM, this::visitParam);
         addVisit(PARAMS, this::visitParams);
         addVisit(METHOD_DECL, this::visitMethodDecl);
+        addVisit(STMT_BLOCK, this::visitBlockStmt);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(IF_STMT, this::visitIfStmt);
 //        setDefaultVisit(this::defaultVisit);
     }
 
@@ -87,6 +89,41 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitImportDecl(JmmNode importDecl, Void unused) {
         return "import " + String.join(".", importDecl.getObjectAsList("path", String.class)) + ";\n";
+    }
+
+    private String visitIfStmt(JmmNode node, Void unused) {
+        String trueLabel = ollirTypes.nextTemp("if_true");
+        String endLabel = ollirTypes.nextTemp("if_exit");
+
+        var ifExpr = node.getChild(0);
+        var condition = exprVisitor.visit(ifExpr.getChild(0));
+
+        var computation = new StringBuilder();
+
+        computation.append(condition.getComputation());
+        computation.append("if (");
+        computation.append(condition.getCode());
+        computation.append(") goto ");
+        computation.append(trueLabel);
+        computation.append(END_STMT);
+
+        var elseExpr = node.getChild(1);
+        var elseBody = visit(elseExpr.getChild(0));
+
+        computation.append(elseBody);
+        computation.append("goto ");
+        computation.append(endLabel);
+        computation.append(END_STMT);
+
+        var ifBody = visit(ifExpr.getChild(1));
+
+        computation.append(trueLabel);
+        computation.append(":\n");
+        computation.append(ifBody);
+        computation.append(endLabel);
+        computation.append(":\n");
+
+        return computation.toString();
     }
 
 
@@ -262,6 +299,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitProgram(JmmNode node, Void unused) {
 
+        StringBuilder code = new StringBuilder();
+
+        node.getChildren().stream().map(this::visit).forEach(code::append);
+
+        return code.toString();
+    }
+
+    private String visitBlockStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
 
         node.getChildren().stream().map(this::visit).forEach(code::append);
