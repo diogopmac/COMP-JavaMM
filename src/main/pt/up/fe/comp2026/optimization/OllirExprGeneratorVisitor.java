@@ -45,6 +45,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(PARENTHESIS_EXPR, this::visitParenthesisExpr);
         addVisit(NEGATION, this::visitNegationExpr);
         addVisit(BINARY_OP, this::visitBinExpr);
+        addVisit(UNARY_OP, this::visitUniExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
         addVisit(BOOLEAN_LITERAL, this::visitBoolean);
         addVisit(THIS, this::visitThis);
@@ -196,6 +197,27 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
                 .append(lhs.getCode()).append(SPACE);
 
         JmmType type = types.getExprType(node);
+        computation.append(op).append(ollirTypes.toOllirType(type)).append(SPACE)
+                .append(rhs.getCode()).append(END_STMT);
+
+        return new OllirExprResult(code, computation);
+    }
+
+    private OllirExprResult visitUniExpr(JmmNode node, Void unused) {
+        var op = node.get("op");
+        var rhs = visit(node.getChild(0));
+
+        var computation = new StringBuilder();
+
+        computation.append(rhs.getComputation());
+
+        JmmType type = types.getExprType(node);
+        String resOllirType = ollirTypes.toOllirType(type);
+        String code = ollirTypes.nextTemp() + resOllirType;
+
+        computation.append(code).append(SPACE)
+                .append(ASSIGN).append(resOllirType).append(SPACE);
+
         computation.append(op).append(ollirTypes.toOllirType(type)).append(SPACE)
                 .append(rhs.getCode()).append(END_STMT);
 

@@ -55,7 +55,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     @Override
     protected void buildVisitor() {
-
         addVisit(PROGRAM, this::visitProgram);
         addVisit(PACKAGE_DECL, this::visitPackageDecl);
         addVisit(CLASS_DECL, this::visitClass);
@@ -145,10 +144,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitReturn(JmmNode node, Void unused) {
 
         JmmType retType = currentMethod.returnType();
+        StringBuilder code = new StringBuilder();
+
+        if (node.getChildren().isEmpty()) {
+            code.append("ret");
+            code.append(ollirTypes.toOllirType(retType));
+            code.append(END_STMT);
+            return code.toString();
+        }
+
         var expr = exprVisitor.visit(node.getChild(0));
 
-
-        StringBuilder code = new StringBuilder();
 
         code.append(expr.getComputation());
         code.append("ret");
