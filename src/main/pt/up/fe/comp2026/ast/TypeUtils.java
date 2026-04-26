@@ -57,7 +57,11 @@ public class TypeUtils {
                 var name = typeNode.get("name");
                 yield JmmClassType.ofInstance(name, false);
             }
-            case "Array" -> JmmArrayType.of(TypeUtils.intType());
+            case "Array" -> {
+                var baseTypeNode = typeNode.getChild(0);
+                var baseType = convertType(baseTypeNode);
+                yield JmmArrayType.of(baseType);
+            }
             default -> {
                 var name = typeNode.get("name");
                 yield JmmPrimitiveType.fromString(name).orElseThrow();
