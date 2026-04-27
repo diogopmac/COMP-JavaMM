@@ -345,10 +345,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         StringBuilder code = new StringBuilder(".method ");
 
-        boolean isPublic = NodeUtils.getBooleanAttribute(node, "isPublic", "false");
+        if (node.hasAttribute("visibility")) {
+            var visibility = node.get("visibility");
 
-        if (isPublic) {
-            code.append("public ");
+            if (visibility.equals("public")) {
+                code.append("public ");
+            } else if (visibility.equals("private")) {
+                code.append("private ");
+            } else if (visibility.equals("protected")) {
+                code.append("protected ");
+            }
         }
 
         if (node.getObject("isStatic", Boolean.class)) {
