@@ -48,7 +48,7 @@ public class Launcher {
         semanticsResult.throwIfErrors();
 
         // Optimization stage
-        JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
+        /*JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
 
         // AST-based optimizations
         if(semanticsResult.config().get("optimize") != null && semanticsResult.config().get("optimize").equals("true")){
@@ -62,7 +62,7 @@ public class Launcher {
         ollirResult.throwIfErrors();
 
         // Print OLLIR code
-        System.out.println(ollirResult.getOllirCode());
+        System.out.println(ollirResult.getOllirCode());*/
 
 //        // Code generation stage
 //        JasminBackendImpl jasminGen = new JasminBackendImpl();
