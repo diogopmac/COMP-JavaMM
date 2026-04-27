@@ -5,8 +5,8 @@ import examples.Quicksort;
 class Implicit extends Quicksort{
 
     public void sortAndPrint(int[] L){
-        this.quicksort(L);
-        this.printL(L);
+        quicksort(L);
+        printL(L);
     }
 
 }

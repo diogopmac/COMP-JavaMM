@@ -5,6 +5,8 @@ import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
+import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
+import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
@@ -13,6 +15,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+
+import static pt.up.fe.comp2026.analysis.UnavailableObject.matches;
 
 public class UndeclaredCall extends AnalysisVisitor {
     private Importer importer;
@@ -26,18 +30,18 @@ public class UndeclaredCall extends AnalysisVisitor {
         this.importer = Importer.fromThisClassPath();
 
         List<JmmNode> children = call.getChildren();
+        boolean hasReceiver = !children.isEmpty() && isReceiver(children.getFirst(), table);
 
-        // No argument implicit call
-        if (children.isEmpty()) {
-            String calledName = call.get("name");
-            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
+        String calledName = call.get("name");
 
-            if (!candidateMethods.isEmpty()) {
-                for (MethodSymbol method : candidateMethods) {
-                    if (Objects.equals(method.name(), calledName)) return null;
-                }
-                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
-            }
+        // Implicit call
+        if (!hasReceiver) {
+            List<JmmType> argTypes = children.stream()
+                    .map(arg -> TypeUtils.with(table).getExprType(arg))
+                    .toList();
+
+            methodFinder(call, table, calledName, argTypes);
+            return null;
         }
 
         // Get type of call (this, new, or reference)
@@ -48,13 +52,10 @@ public class UndeclaredCall extends AnalysisVisitor {
         List<JmmType> argTypes = args.stream().map(arg -> TypeUtils.with(table).getExprType(arg)).toList();
 
         if (JmmKind.THIS.check(receiver)) {
-            String calledName = call.get("name");
-
             methodFinder(call, table, calledName, argTypes);
 
-        } else if (JmmKind.VAR_REF_EXPR.check(receiver)) {
-            String calledName = call.get("name");
-
+        }
+        else if (JmmKind.VAR_REF_EXPR.check(receiver)) {
             for (String importedClass : table.getImports()) {
                 Optional<SymbolTable> importedTable = importer.getSymbolTableOf(importedClass);
 
@@ -62,35 +63,37 @@ public class UndeclaredCall extends AnalysisVisitor {
                     if (searchMethod(argTypes, calledName, importedTable.get())) return null;
                 }
             }
-
             methodFinder(call, table, calledName, argTypes);
-
         }
         // For nested functions, recursively call visitCalls with the receiver
         else if (JmmKind.FUNCTION_CALL.check(receiver)) {
             visitCalls(receiver, table);
-        }
-        // Implicit call WITH arguments
-        else if (!argTypes.isEmpty()) {
-            String calledName = call.get("name");
-            List<JmmType> implicitTypes = children.stream().map(arg -> TypeUtils.with(table).getExprType(arg)).toList();
-
-            List<MethodSymbol> candidateMethods = table.getMethods(calledName);
-
-            if (!candidateMethods.isEmpty()) {
-                for (MethodSymbol method : candidateMethods) {
-                    if (matches(method, implicitTypes)) {
-                        return null;
-                    }
-                }
-                addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
-            }
         }
         else {
             addReport(newError(call, "Unsupported receiver type."));
         }
 
         return null;
+    }
+
+    private boolean isReceiver(JmmNode node, SymbolTable table) {
+        // Both THIS and FUNCTION_CALL are receivers by default
+        if (JmmKind.THIS.check(node)) return true;
+        if (JmmKind.FUNCTION_CALL.check(node)) return true;
+
+        // In case of VAR_REF_EXPR, it depends on the Type:
+        // It can only be a receiver if it is a class, primitive are always arguments.
+        // (hence the Try-Catch block. getExprType cannot return a class instantiation)
+        if (JmmKind.VAR_REF_EXPR.check(node)) {
+            try {
+                JmmType type = TypeUtils.with(table).getExprType(node);
+                return !(type instanceof JmmArrayType || type instanceof JmmPrimitiveType);
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void methodFinder(JmmNode call, SymbolTable table, String calledName, List<JmmType> argTypes) {
@@ -142,18 +145,6 @@ public class UndeclaredCall extends AnalysisVisitor {
         }
 
         return false;
-    }
-
-    private boolean matches(MethodSymbol m, List<JmmType> argTypes) {
-        if (m.parameters().size() != argTypes.size()) {
-            return false;
-        }
-        for (int i = 0; i < argTypes.size(); i++) {
-            if (!m.parameters().get(i).type().equals(argTypes.get(i))) {
-                return false;
-            }
-        }
-        return true;
     }
 }
 

@@ -112,7 +112,7 @@ public class UnavailableObject extends AnalysisVisitor{
 
     }
 
-    private boolean matches(MethodSymbol m, List<JmmType> argTypes) {
+    static boolean matches(MethodSymbol m, List<JmmType> argTypes) {
         if (m.parameters().size() != argTypes.size()) {
             return false;
         }
