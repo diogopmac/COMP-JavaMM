@@ -1,11 +1,20 @@
 package pt.up.fe.comp2026.optimization;
 
+import org.specs.comp.ollir.Element;
+import org.specs.comp.ollir.InstructionType;
+import org.specs.comp.ollir.Operand;
+import org.specs.comp.ollir.inst.AssignInstruction;
+import org.specs.comp.ollir.inst.Instruction;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp2026.CompilerConfig;
 
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -38,7 +47,31 @@ public class JmmOptimizationImpl implements JmmOptimization {
             System.out.println(ollirResult.getOllirCode());
         }
 
-        //TODO: Do your OLLIR-based optimizations here
+        var reg = CompilerConfig.getRegisterAllocation(ollirResult.config());
+
+        HashMap<Instruction, HashSet<String>> def = new HashMap<>();
+
+        if (reg != -1) {
+            var classUnit = ollirResult.getOllirClass();
+            classUnit.buildCFGs();
+
+            for (var method : classUnit.getMethods()) {
+                for (var inst : method.getInstructions()) {
+                    HashSet<String> defines = new HashSet<>();
+
+                    if (inst.getInstType() == InstructionType.ASSIGN) {
+                        AssignInstruction assignInst = (AssignInstruction) inst;
+                        Element left = assignInst.getDest();
+
+                        if (left instanceof Operand op) {
+                            defines.add(op.getName());
+                        }
+                    }
+
+                    def.put(inst, defines);
+                }
+            }
+        }
 
         return ollirResult;
     }
