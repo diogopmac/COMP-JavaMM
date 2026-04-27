@@ -25,6 +25,9 @@ public class UndeclaredVariable extends AnalysisVisitor {
     private Void visitVarRefExpr(JmmNode varRefExpr, SymbolTable table) {
         var varRefName = varRefExpr.get("name");
 
+        if(varRefName.equals(table.getSuperFullyQualifiedName())) return null;
+        if(varRefName.equals(table.getClassName())) return null;
+
         if (currentMethod.getParameter(varRefName).isPresent())
             return null;
 

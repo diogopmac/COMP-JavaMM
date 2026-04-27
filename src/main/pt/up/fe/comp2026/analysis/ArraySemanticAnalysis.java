@@ -16,6 +16,13 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
         addVisit(JmmKind.ASSIGN_STMT, this::visitAssign);
         addVisit(JmmKind.LENGTH, this::visitLength);
         addVisit(JmmKind.BINARY_OP, this::visitBinaryOp);
+        addVisit(JmmKind.NEW_ARRAY, this::visitNewArray);
+        addVisit(JmmKind.NEW_EMPTY_ARRAY_INVALID, this::visitArrayAccess);
+    }
+
+    private Void visitNewEmptyArrayInvalid(JmmNode node, SymbolTable table) {
+        addReport(newError(node, "Array must have at least the first dimension specified."));
+        return null;
     }
 
     private Void visitArrayAccess(JmmNode accessArray, SymbolTable table) {
@@ -137,6 +144,24 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
         } catch (Exception e) {}
     }
 
+    private Void visitNewArray(JmmNode newArray, SymbolTable table) {
+        var typeUtils = TypeUtils.with(table);
+        var elements = newArray.getChildren();
+
+        for (var element : elements) {
+            try {
+                var elementType = typeUtils.getExprType(element);
+                if (!elementType.equals(JmmPrimitiveType.INT)) {
+                    addReport(newError(element, String.format(
+                            "Array initializer element must be int, but found '%s'.", elementType.toString()
+                    )));
+                }
+            } catch (Exception e) {}
+        }
+
+        return null;
+    }
+
     private void visitSimpleAssign(JmmNode assignStmt, SymbolTable table, TypeUtils typeUtils, java.util.List<JmmNode> children) {
         var valueExpr = children.getFirst();
 
@@ -150,13 +175,39 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
             return;
         }
 
+        if (JmmKind.NEW_EMPTY_ARRAY_INVALID.check(valueExpr)) {
+            return; // erro já reportado no visitNewEmptyArrayInvalid
+        }
+
         if (JmmKind.NEW_EMPTY_ARRAY.check(valueExpr)) {
+
             if (!leftType.isArray()) {
-                addReport(newError(assignStmt, String.format(
-                        "Cannot assign 'new int[]' to non-array type '%s'.", leftType.toString()
-                )));
+                addReport(newError(assignStmt,
+                        "Cannot assign array to non-array type " + leftType));
+                return;
             }
-            return;
+
+            for (var sizeExpr : valueExpr.getChildren()) {
+                var sizeType = typeUtils.getExprType(sizeExpr);
+
+                if (!sizeType.equals(JmmPrimitiveType.INT)) {
+                    addReport(newError(sizeExpr,
+                            "Array size must be int but found " + sizeType));
+                }
+            }
+
+            if (leftType.isArray() && rightType.isArray()) {
+
+                var leftDepth = getArrayDepth(leftType);
+                var rightDepth = getArrayDepth(rightType);
+
+                if (leftDepth != rightDepth) {
+                    addReport(newError(assignStmt,
+                            "Cannot assign '" + rightType + "' to '" + leftType + "'"));
+                }
+
+                return;
+            }
         }
 
         if (JmmKind.NEW_ARRAY.check(valueExpr)) {
@@ -184,5 +235,16 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
                     "Cannot assign '%s' to variable of type '%s'.", rightType.toString(), leftType.toString()
             )));
         }
+    }
+
+    private int getArrayDepth(JmmType type) {
+        int depth = 0;
+
+        while (type.isArray()) {
+            depth++;
+            type = type.asArray().itemType();
+        }
+
+        return depth;
     }
 }

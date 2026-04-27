@@ -100,8 +100,9 @@ elseExpr
 expr
     : '(' expr ')' #Parenthesis_Expr
     | 'new' name=ID '(' (expr (',' expr)* )? ')' #New_Object
-    | 'new' 'int' '[' size = expr ']' #New_Empty_Array
     | 'new' 'int' '[' ']' '{' (expr (',' expr)* )? '}' #New_Array
+    | 'new' 'int' '[' ']' (empty+='[' ']')* #New_Empty_Array_Invalid
+    | 'new' 'int' '[' expr ']' (filled+='[' expr ']')* (empty+='[' ']')* #New_Empty_Array
     | 'this' #This
     | expr '.' name=ID #Access_Object
     | expr '[' expr ']' #Access_Array

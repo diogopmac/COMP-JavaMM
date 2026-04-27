@@ -57,7 +57,11 @@ public class TypeUtils {
                 var name = typeNode.get("name");
                 yield JmmClassType.ofInstance(name, false);
             }
-            case "Array" -> JmmArrayType.of(TypeUtils.intType());
+            case "Array" -> {
+                var baseTypeNode = typeNode.getChild(0);
+                var baseType = convertType(baseTypeNode);
+                yield JmmArrayType.of(baseType);
+            }
             default -> {
                 var name = typeNode.get("name");
                 yield JmmPrimitiveType.fromString(name).orElseThrow();
@@ -88,6 +92,25 @@ public class TypeUtils {
                 var arrayType = getExprType(expr.getChild(0));
                 if (arrayType.isArray()) yield arrayType.asArray().itemType();
                 yield intType();
+            }
+            case NEW_ARRAY -> JmmArrayType.of(JmmPrimitiveType.INT);
+            case NEW_EMPTY_ARRAY -> {
+                int filledDims = 1 + expr.getObjectAsList("filled", Object.class).size();
+                int emptyDims = expr.getObjectAsList("empty", Object.class).size();
+                int totalDims = filledDims + emptyDims;
+                JmmType type = JmmPrimitiveType.INT;
+                for (int i = 0; i < totalDims; i++) {
+                    type = JmmArrayType.of(type);
+                }
+                yield type;
+            }
+            case NEW_EMPTY_ARRAY_INVALID -> {
+                int emptyDims = 1 + expr.getObjectAsList("empty", Object.class).size();
+                JmmType type = JmmPrimitiveType.INT;
+                for (int i = 0; i < emptyDims; i++) {
+                    type = JmmArrayType.of(type);
+                }
+                yield type;
             }
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
