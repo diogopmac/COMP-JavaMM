@@ -420,7 +420,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(END_STMT);
         }
 
-        code.append(buildConstructor());
+        code.append(buildConstructor(node));
         code.append(NL);
 
         for (var child : node.getChildren(METHOD_DECL)) {
@@ -433,13 +433,38 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
-    private String buildConstructor() {
+    private String buildConstructor(JmmNode classNode) {
         var superClass = table.getSuper() != null ? table.getSuper() : "Object";
+        var code = new StringBuilder();
+
+        for (var varDecl : classNode.getChildren(VAR_DECL)) {
+            if (!varDecl.getChildren(EXPR).isEmpty()) {
+                var varDeclExpr = exprVisitor.visit(varDecl.getChildren(EXPR).getFirst());
+
+                var varName = varDecl.get("name");
+                JmmType thisType = TypeUtils.convertType(varDecl.getObject("typeNode", JmmNode.class));
+                String typeString = ollirTypes.toOllirType(thisType);
+                var varCode = ollirTypes.sanitizeId(varName) + typeString;
+
+                code.append(varDeclExpr.getComputation());
+                code.append("putfield(this.");
+                code.append(table.getClassName());
+                code.append(COMMA);
+                code.append(SPACE);
+                code.append(varCode);
+                code.append(COMMA);
+                code.append(SPACE);
+                code.append(varDeclExpr.getCode());
+                code.append(").V;");
+            }
+        }
+
         return """
                 .construct "<init>"().V {
                     invokespecial(this.%s, "<init>").V;
+                    %s
                 }
-                """.formatted(superClass);
+                """.formatted(superClass, code.toString());
     }
 
     private String visitProgram(JmmNode node, Void unused) {
