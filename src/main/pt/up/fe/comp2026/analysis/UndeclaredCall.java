@@ -20,7 +20,6 @@ public class UndeclaredCall extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(JmmKind.FUNCTION_CALL, this::visitCalls);
-        addVisit(JmmKind.NEW_OBJECT, this::visitInstantiations);
     }
 
     private Void visitCalls(JmmNode call, SymbolTable table) {
@@ -128,96 +127,6 @@ public class UndeclaredCall extends AnalysisVisitor {
         else {
             addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
         }
-
-    }
-
-    private Void visitInstantiations(JmmNode call, SymbolTable table) {
-        this.importer = Importer.fromThisClassPath();
-
-        List<JmmNode> children = call.getChildren();
-        String calledName = call.get("name");
-
-        // Try self import
-        if (Objects.equals(calledName, table.getClassName())) {
-            if (checkForConstructorImplicit(call, table, children, calledName)) return null;
-        }
-
-        // Try Implicit Import
-        else if (importer.isImplicitImport(calledName)) {
-            Optional<SymbolTable> extTable = importer.tryImplicitImport(calledName);
-            if (extTable.isPresent() && Objects.equals(extTable.get().getClassName(), calledName)) {
-                if (checkForConstructorImplicit(call, table, children, calledName)) return null;
-            }
-            addReport(newError(call, String.format("Implicit Class '%s' does not exist.", calledName)));
-        }
-        // Try imported classes
-        else {
-            List<String> imports = table.getImports();
-
-            for (String imp : imports) {
-                Optional<SymbolTable> impTable = importer.getSymbolTableOf(imp);
-                if (impTable.isPresent()) {
-                    if (Objects.equals(impTable.get().getClassName(), calledName)) {
-                        if (checkForConstructor(call, table, children, calledName, impTable.get())) return null;
-                    }
-                }
-            }
-            addReport(newError(call, String.format("Imported Class '%s' does not exist.", calledName)));
-        }
-
-        return null;
-    }
-
-    private boolean checkForConstructorImplicit(JmmNode call, SymbolTable table, List<JmmNode> children, String calledName){
-        List<JmmNode> args = (!children.isEmpty() ? children : Collections.emptyList());
-        List<JmmType> argTypes = args.stream()
-                .map(arg -> TypeUtils.with(table).getExprType(arg))
-                .toList();
-
-        List<MethodSymbol> candidateMethods = table.getMethods(calledName);
-        if (candidateMethods.isEmpty()) {
-            if (!argTypes.isEmpty()) {
-                addReport(newError(call, String.format("NULL Constructor '%s' does not take arguments.", calledName)));
-                return false;
-            }
-            return true;
-        }
-        for (MethodSymbol method : candidateMethods) {
-            if (matches(method, argTypes)) return true;
-        }
-        addReport(newError(call, String.format("NULL Constructor '%s' does not match the given arguments.", calledName)));
-        return false;
-    }
-
-    private boolean checkForConstructor(JmmNode call, SymbolTable table, List<JmmNode> children, String calledName, SymbolTable impTable) {
-        List<JmmNode> args = (!children.isEmpty() ? children : Collections.emptyList());
-        List<JmmType> argTypes = args.stream()
-                .map(arg -> TypeUtils.with(table).getExprType(arg))
-                .toList();
-
-        List<Symbol> fields = impTable.getFields();
-
-        if (fields.isEmpty()) {
-            if (!argTypes.isEmpty()) {
-                addReport(newError(call, String.format("Constructor '%s' does not take arguments.", calledName)));
-                return false;
-            }
-            return true;
-        }
-
-        if (fields.size() != argTypes.size()) {
-            addReport(newError(call, String.format("Constructor '%s' does not match the number of given arguments.", calledName)));
-            return false;
-        }
-
-        for (int i = 0; i < fields.size(); i++) {
-            System.out.println(fields.get(i));
-            if (!fields.get(i).type().equals(argTypes.get(i))) {
-                addReport(newError(call, String.format("Constructor '%s' does not match the given arguments.", calledName)));
-                return false;
-            }
-        }
-        return true;
 
     }
 
