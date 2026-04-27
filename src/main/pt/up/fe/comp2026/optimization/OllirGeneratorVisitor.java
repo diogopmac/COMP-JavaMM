@@ -359,7 +359,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(name);
 
         // params
-        // TODO: Hardcoded for a single parameter, needs to be expanded
         var paramsCode = visit(node.getChild(1));
         code.append("(" + paramsCode + ")");
 
@@ -389,6 +388,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(NL);
         code.append(table.getClassName());
+
+        if (table.getSuper() != null) {
+            code.append(" extends ");
+            code.append(table.getSuper());
+        }
 
         code.append(L_BRACKET);
         code.append(NL);
@@ -423,11 +427,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String buildConstructor() {
+        var superClass = table.getSuper() != null ? table.getSuper() : "Object";
         return """
-                .construct %s().V {
-                    invokespecial(this, "<init>").V;
+                .construct "<init>"().V {
+                    invokespecial(this.%s, "<init>").V;
                 }
-                """.formatted(table.getClassName());
+                """.formatted(superClass);
     }
 
     private String visitProgram(JmmNode node, Void unused) {
