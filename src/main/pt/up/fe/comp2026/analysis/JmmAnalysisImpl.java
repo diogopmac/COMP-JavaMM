@@ -35,7 +35,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new AssignMethods(),
                 new AssignThis(),
                 new AssignObjects(),
-                new ArraySemanticAnalysis()
+                new ArraySemanticAnalysis(),
+                new FieldInitializerVariable()
         );
     }
 
