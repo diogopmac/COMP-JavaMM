@@ -1,9 +1,12 @@
 package pt.up.fe.comp;
 
-import examples.Pair;
-                class Main {
-                    void foo(){
-                        Pair p;
-                        p = new Pair(1,2);
-                    }
-                }
+import examples.Quicksort;
+
+class Implicit extends Quicksort{
+
+    public void sortAndPrint(int[] L){
+        quicksort(L);
+        printL(L);
+    }
+
+}

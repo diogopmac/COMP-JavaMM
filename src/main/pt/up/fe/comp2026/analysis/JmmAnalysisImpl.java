@@ -30,6 +30,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new UndeclaredVariable(),
                 new ConditionIsBoolean(),
                 new UndeclaredCall(),
+                new UnavailableObject(),
                 new ArithmeticLogicalOperations(),
                 new ValidReturn(),
                 new AssignMethods(),
