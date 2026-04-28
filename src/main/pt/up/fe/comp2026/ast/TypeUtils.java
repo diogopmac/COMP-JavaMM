@@ -203,25 +203,70 @@ public class TypeUtils {
     private JmmType getMethodCallType(JmmNode functionCall) {
         var methodName = functionCall.get("name");
         var children = functionCall.getChildren();
+        Importer importer = Importer.fromThisClassPath();
 
-        if (children.isEmpty() || JmmKind.THIS.check(children.get(0))) {
+        if (children.isEmpty() || JmmKind.THIS.check(children.getFirst())) {
             var method = table.getMethods().stream()
                     .filter(m -> m.name().equals(methodName))
-                    .findFirst()
-                    .orElseThrow(() -> new RuntimeException("[1] Method not found: " + methodName));
-            return method.returnType();
+                    .findFirst();
+            if (method.isPresent()) {
+                return method.get().returnType();
+            }
+            String extName = table.getSuperFullyQualifiedName();
+            if (extName != null) {
+                var superTable = importer.getSymbolTableOf(extName)
+                        .or(() -> importer.tryImplicitImport(extName));
+                if (superTable.isPresent()) {
+                    var importedMethod = superTable.get().getMethods(methodName).stream().findFirst();
+                    if (importedMethod.isPresent()) {
+                        return importedMethod.get().returnType();
+                    }
+                }
+            }
         }
 
         JmmNode receiver = children.getFirst();
         JmmType receiverType;
         try {
             receiverType = getExprType(receiver);
-        } catch (RuntimeException e) {
+        } // It can possibly be a class name, since getExprType does not return class
+        catch (RuntimeException e) {
+            if (JmmKind.VAR_REF_EXPR.check(receiver)) {
+                String possibleClassName = receiver.get("name");
+
+                if (Objects.equals(possibleClassName, table.getClassName())) {
+                    var method = table.getMethods().stream()
+                            .filter(m -> m.name().equals(methodName))
+                            .findFirst()
+                            .orElseThrow(() -> new RuntimeException("[1] Method not found: " + methodName));
+                    return method.returnType();
+                }
+
+                for (String imp : table.getImports()) {
+                    if (imp.endsWith(possibleClassName)) {
+
+                        var importedTable = importer.getSymbolTableOf(imp);
+                        if (importedTable.isPresent()) {
+                            var methods = importedTable.get().getMethods(methodName);
+                            if (!methods.isEmpty()) {
+                                return methods.getFirst().returnType();
+                            }
+                        }
+                    }
+                }
+
+                var implicitTable = importer.tryImplicitImport(possibleClassName);
+                if (implicitTable.isPresent()) {
+                    var methods = implicitTable.get().getMethods(methodName);
+                    if (!methods.isEmpty()) {
+                        return methods.getFirst().returnType();
+                    }
+                }
+            }
             throw new RuntimeException("[2] Method not found: " + methodName);
         }
 
         if (receiverType instanceof JmmClassType ct) {
-            Importer importer = Importer.fromThisClassPath();
             String className = ct.fullyQualifiedName();
 
             System.out.println(className);

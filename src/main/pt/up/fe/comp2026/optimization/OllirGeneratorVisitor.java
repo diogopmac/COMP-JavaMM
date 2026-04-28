@@ -70,6 +70,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(WHILE_STMT, this::visitWhileStmt);
         addVisit(FOR_STMT, this::visitForStmt);
         addVisit(DO_WHILE_STMT, this::visitDoWhileStmt);
+        addVisit(SINGLE_STMT, this::visitSingleStmt);
 //        setDefaultVisit(this::defaultVisit);
     }
 
@@ -93,6 +94,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitImportDecl(JmmNode importDecl, Void unused) {
         return "import " + String.join(".", importDecl.getObjectAsList("path", String.class)) + ";\n";
+    }
+
+    private String visitSingleStmt(JmmNode node, Void unused) {
+        var expr = exprVisitor.visit(node.getChild(0));
+        return expr.getComputation();
     }
 
     private String visitIfStmt(JmmNode node, Void unused) {

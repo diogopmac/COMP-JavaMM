@@ -1,11 +1,11 @@
 package pt.up.fe.comp;
 
-import examples.Pair;
+import examples.Auxi;
 
-class ImportedClassesSimpleCall {
+class ImportedClassesCallSuperMethodInt extends Auxi {
 
-    public void method(Pair pair) {
+    public void method() {
         int a;
-        a = pair.getLeft();
+        a = this.instanceCallInt();
     }
 }

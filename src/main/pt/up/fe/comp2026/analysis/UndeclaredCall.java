@@ -9,6 +9,7 @@ import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.TypeUtils;
+import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
 import java.util.Collections;
@@ -30,7 +31,11 @@ public class UndeclaredCall extends AnalysisVisitor {
         this.importer = Importer.fromThisClassPath();
 
         List<JmmNode> children = call.getChildren();
-        boolean hasReceiver = !children.isEmpty() && isReceiver(children.getFirst(), table);
+        // The first child can be a PARENTHESIS_EXPR
+        JmmNode firstChild = children.isEmpty() ? null : children.getFirst();
+        JmmNode receiver = firstChild == null ? null : unwrapParenthesis(firstChild);
+
+        boolean hasReceiver = receiver != null && isReceiver(receiver, table);
 
         String calledName = call.get("name");
 
@@ -43,9 +48,6 @@ public class UndeclaredCall extends AnalysisVisitor {
             methodFinder(call, table, calledName, argTypes);
             return null;
         }
-
-        // Get type of call (this, new, or reference)
-        JmmNode receiver = children.getFirst();
 
         // Get arguments and argument Types (to compare later)
         List<JmmNode> args = children.subList(1, children.size());
@@ -69,6 +71,11 @@ public class UndeclaredCall extends AnalysisVisitor {
         else if (JmmKind.FUNCTION_CALL.check(receiver)) {
             visitCalls(receiver, table);
         }
+        // NEW_OBJECT is not treated in this pass, but calls like
+        // (new Object()).call() can happen, and these are valid
+        else if (JmmKind.NEW_OBJECT.check(receiver)) {
+            return null;
+        }
         else {
             addReport(newError(call, "Unsupported receiver type."));
         }
@@ -76,10 +83,18 @@ public class UndeclaredCall extends AnalysisVisitor {
         return null;
     }
 
+    private JmmNode unwrapParenthesis(JmmNode node) {
+        while (JmmKind.PARENTHESIS_EXPR.check(node)) {
+            node = node.getChild(0);
+        }
+        return node;
+    }
+
     private boolean isReceiver(JmmNode node, SymbolTable table) {
         // Both THIS and FUNCTION_CALL are receivers by default
         if (JmmKind.THIS.check(node)) return true;
         if (JmmKind.FUNCTION_CALL.check(node)) return true;
+        if (JmmKind.NEW_OBJECT.check(node)) return true;
 
         // In case of VAR_REF_EXPR, it depends on the Type:
         // It can only be a receiver if it is a class, primitive are always arguments.
