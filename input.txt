@@ -1,11 +1,11 @@
 package pt.up.fe.comp;
 
-class Calculator {
-    public static int calc(int a) {
-        int b;
-        int c;
-        b = 3;
-        c = a * b;
-        return c;
+import examples.Pair;
+
+class ImportedClassesSimpleCall {
+
+    public void method(Pair pair) {
+        int a;
+        a = pair.getLeft();
     }
 }

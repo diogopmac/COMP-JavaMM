@@ -1,9 +1,11 @@
 package pt.up.fe.comp2026.ast;
 
+import com.google.gson.internal.bind.util.ISO8601Utils;
 import pt.up.fe.comp.jmm.analysis.table.MethodSymbol;
 import pt.up.fe.comp.jmm.analysis.table.Signature;
 import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
@@ -200,10 +202,47 @@ public class TypeUtils {
 
     private JmmType getMethodCallType(JmmNode functionCall) {
         var methodName = functionCall.get("name");
+        var children = functionCall.getChildren();
+
+        if (children.isEmpty() || JmmKind.THIS.check(children.get(0))) {
+            var method = table.getMethods().stream()
+                    .filter(m -> m.name().equals(methodName))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("[1] Method not found: " + methodName));
+            return method.returnType();
+        }
+
+        JmmNode receiver = children.getFirst();
+        JmmType receiverType;
+        try {
+            receiverType = getExprType(receiver);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("[2] Method not found: " + methodName);
+        }
+
+        if (receiverType instanceof JmmClassType ct) {
+            Importer importer = Importer.fromThisClassPath();
+            String className = ct.fullyQualifiedName();
+
+            System.out.println(className);
+
+            var importedTable = importer.getSymbolTableOf(className)
+                    .or(() -> importer.tryImplicitImport(className));
+
+            System.out.println(importedTable.isPresent());
+
+            if (importedTable.isPresent()) {
+                var methods = importedTable.get().getMethods(methodName);
+                if (!methods.isEmpty()) {
+                    return methods.getFirst().returnType();
+                }
+            }
+        }
+
         var method = table.getMethods().stream()
                 .filter(m -> m.name().equals(methodName))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("Method not found: " + methodName));
+                .orElseThrow(() -> new RuntimeException("[3] Method not found: " + methodName));
 
         return method.returnType();
 

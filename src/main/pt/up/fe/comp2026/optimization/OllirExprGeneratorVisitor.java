@@ -49,6 +49,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(INTEGER_LITERAL, this::visitInteger);
         addVisit(BOOLEAN_LITERAL, this::visitBoolean);
         addVisit(THIS, this::visitThis);
+        addVisit(FUNCTION_CALL, this::visitFunctionCall);
     }
 
     private OllirExprResult visitThis(JmmNode node, Void unused) {
@@ -56,6 +57,43 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String ollirThisType = ollirTypes.toOllirType(type);
         String code = "this" + ollirThisType;
         return new OllirExprResult(code);
+    }
+
+
+    private OllirExprResult visitFunctionCall(JmmNode node, Void unused) {
+        var children = node.getChildren();
+        String methodName = node.get("name");
+        JmmType returnType = types.getExprType(node);
+        String returnOllirType = ollirTypes.toOllirType(returnType);
+        String temp = ollirTypes.nextTemp() + returnOllirType;
+
+        StringBuilder computation = new StringBuilder();
+
+        if (children.isEmpty()) {
+            computation.append(temp).append(SPACE).append(ASSIGN).append(returnOllirType).append(SPACE);
+            computation.append("invokevirtual(this.").append(table.getClassName())
+                    .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"")
+                    .append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+            return new OllirExprResult(temp, computation);
+        }
+
+        var receiver = visit(children.getFirst());
+        computation.append(receiver.getComputation());
+
+        var args = children.subList(1, children.size());
+        var argsCodes = args.stream().map(arg -> {
+            var r = visit(arg);
+            computation.append(r.getComputation());
+            return r.getCode();
+        }).collect(Collectors.joining(", "));
+
+        computation.append(temp).append(SPACE).append(ASSIGN).append(returnOllirType).append(SPACE);
+        computation.append("invokevirtual(").append(receiver.getCode()).append(COMMA).append(SPACE)
+                .append("\"").append(methodName).append("\"");
+        if (!argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
+        computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+
+        return new OllirExprResult(temp, computation);
     }
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
