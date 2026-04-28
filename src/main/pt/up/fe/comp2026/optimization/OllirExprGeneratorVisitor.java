@@ -77,6 +77,40 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             return new OllirExprResult(temp, computation);
         }
 
+        var receiverNode = children.getFirst();
+        boolean imported = receiverNode.getKind().equals(VAR_REF_EXPR)
+                && table.getImports().stream()
+                .anyMatch(imp -> imp.endsWith("." + receiverNode.get("name")) || imp.equals(receiverNode.get("name")));
+
+        if (imported) {
+            String receiverName = ollirTypes.sanitizeId(receiverNode.get("name"));
+
+            var args = children.subList(1, children.size());
+            var argsCodes = args.stream().map(arg -> {
+                var r = visit(arg);
+                computation.append(r.getComputation());
+                return r.getCode();
+            }).collect(Collectors.joining(", "));
+
+            computation.append(temp);
+            computation.append(SPACE);
+            computation.append(ASSIGN);
+            computation.append(returnOllirType);
+            computation.append(SPACE);
+
+            computation.append("invokestatic(");
+            computation.append(receiverName);
+            computation.append(COMMA);
+            computation.append(SPACE);
+            computation.append("\"").append(methodName).append("\"");
+
+            if (!argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
+
+            computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+
+            return new OllirExprResult(temp, computation);
+        }
+
         var receiver = visit(children.getFirst());
         computation.append(receiver.getComputation());
 
@@ -87,10 +121,20 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             return r.getCode();
         }).collect(Collectors.joining(", "));
 
-        computation.append(temp).append(SPACE).append(ASSIGN).append(returnOllirType).append(SPACE);
-        computation.append("invokevirtual(").append(receiver.getCode()).append(COMMA).append(SPACE)
-                .append("\"").append(methodName).append("\"");
+        computation.append(temp);
+        computation.append(SPACE);
+        computation.append(ASSIGN);
+        computation.append(returnOllirType);
+        computation.append(SPACE);
+
+        computation.append("invokevirtual(");
+        computation.append(receiver.getCode());
+        computation.append(COMMA);
+        computation.append(SPACE);
+        computation.append("\"").append(methodName).append("\"");
+
         if (!argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
+
         computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
 
         return new OllirExprResult(temp, computation);
@@ -263,12 +307,12 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     }
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
-
         var id = ollirTypes.sanitizeId(node.get("name"));
-        JmmType type = types.getExprType(node);
-        String ollirType = ollirTypes.toOllirType(type);
 
         if (table.getField(node.get("name")).isPresent()) {
+            JmmType type = types.getExprType(node);
+            String ollirType = ollirTypes.toOllirType(type);
+
             StringBuilder computation = new StringBuilder();
             String temp = ollirTypes.nextTemp() + ollirType;
 
@@ -294,6 +338,17 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
             return new OllirExprResult(temp, computation);
         }
+
+        boolean isImport = table.getImports().stream()
+                .anyMatch(imp -> imp.endsWith("." + node.get("name")) || imp.equals(node.get("name")));
+
+        if (isImport) {
+            return new OllirExprResult(id);
+        }
+
+        JmmType type = types.getExprType(node);
+        String ollirType = ollirTypes.toOllirType(type);
+
         return new OllirExprResult(id + ollirType);
     }
 

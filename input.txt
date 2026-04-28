@@ -2,10 +2,11 @@ package pt.up.fe.comp;
 
 import examples.Auxi;
 
-class ImportedClassesCallSuperMethodInt extends Auxi {
+class ImportedClassesCallWithArgExpectingSuperClass extends Auxi {
 
-    public void method() {
+    public void method(Auxi auxi) {
         int a;
-        a = this.instanceCallInt();
+        a = auxi.instanceExpectingAuxi(this);
     }
+
 }

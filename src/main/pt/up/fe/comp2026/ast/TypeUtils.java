@@ -216,6 +216,7 @@ public class TypeUtils {
             if (extName != null) {
                 var superTable = importer.getSymbolTableOf(extName)
                         .or(() -> importer.tryImplicitImport(extName));
+
                 if (superTable.isPresent()) {
                     var importedMethod = superTable.get().getMethods(methodName).stream().findFirst();
                     if (importedMethod.isPresent()) {
@@ -223,6 +224,8 @@ public class TypeUtils {
                     }
                 }
             }
+
+            throw new RuntimeException("Method not found: " + methodName);
         }
 
         JmmNode receiver = children.getFirst();
@@ -238,7 +241,7 @@ public class TypeUtils {
                     var method = table.getMethods().stream()
                             .filter(m -> m.name().equals(methodName))
                             .findFirst()
-                            .orElseThrow(() -> new RuntimeException("[1] Method not found: " + methodName));
+                            .orElseThrow(() -> new RuntimeException("Method not found: " + methodName));
                     return method.returnType();
                 }
 
@@ -263,7 +266,7 @@ public class TypeUtils {
                     }
                 }
             }
-            throw new RuntimeException("[2] Method not found: " + methodName);
+            throw new RuntimeException("Method not found: " + methodName);
         }
 
         if (receiverType instanceof JmmClassType ct) {
@@ -287,7 +290,7 @@ public class TypeUtils {
         var method = table.getMethods().stream()
                 .filter(m -> m.name().equals(methodName))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("[3] Method not found: " + methodName));
+                .orElseThrow(() -> new RuntimeException("Method not found: " + methodName));
 
         return method.returnType();
 
