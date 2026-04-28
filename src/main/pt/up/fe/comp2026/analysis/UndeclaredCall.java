@@ -6,15 +6,13 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
+import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.TypeUtils;
-import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 import static pt.up.fe.comp2026.analysis.UnavailableObject.matches;
@@ -62,7 +60,7 @@ public class UndeclaredCall extends AnalysisVisitor {
                 Optional<SymbolTable> importedTable = importer.getSymbolTableOf(importedClass);
 
                 if (importedTable.isPresent()) {
-                    if (searchMethod(argTypes, calledName, importedTable.get())) return null;
+                    if (searchMethod(argTypes, calledName, importedTable.get(), table)) return null;
                 }
             }
             methodFinder(call, table, calledName, argTypes);
@@ -134,21 +132,22 @@ public class UndeclaredCall extends AnalysisVisitor {
                     .or(() -> importer.tryImplicitImport(extName));
 
             if (extTable.isPresent()) {
-                if (searchMethod(argTypes, calledName, extTable.get())) return;
+                if (searchMethod(argTypes, calledName, extTable.get(), table)) return;
             }
 
-            addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+            addReport(newError(call, String.format("[1] Method '%s' does not exist.", calledName)));
+            return;
         }
         if (args_mismatch) {
             addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
         }
         else {
-            addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+            addReport(newError(call, String.format("[2] Method '%s' does not exist.", calledName)));
         }
 
     }
 
-    private boolean searchMethod(List<JmmType> argTypes, String calledName, SymbolTable importedTable) {
+    private boolean searchMethod(List<JmmType> argTypes, String calledName, SymbolTable importedTable, SymbolTable table) {
         List<MethodSymbol> importedMethods = importedTable.getMethods(calledName);
 
         if (!importedMethods.isEmpty()) {
@@ -156,10 +155,58 @@ public class UndeclaredCall extends AnalysisVisitor {
                 if (matches(method, argTypes)) {
                     return true;
                 }
+                if (searchClass(method.parameters().stream().map(Symbol::type).toList(), argTypes, table)) {
+                    return true;
+                }
             }
         }
 
         return false;
+    }
+
+    private boolean searchClass(List<JmmType> parameters, List<JmmType> argTypes, SymbolTable table) {
+        if (parameters.size() != argTypes.size()) return false;
+
+        for (int i = 0; i < argTypes.size(); i++) {
+            var expected = parameters.get(i);
+            var actual = argTypes.get(i);
+
+            if (expected.equals(actual)) continue;
+
+            if (!(expected instanceof JmmClassType expectedClass && actual instanceof JmmClassType)) return false;
+
+            String expectedName = expectedClass.fullyQualifiedName();
+            String actualName = ((JmmClassType) actual).fullyQualifiedName();
+
+            if ("Object".equals(expectedName) || expectedName.endsWith(".Object")) return true;
+
+            String search = actualName;
+            boolean found = false;
+
+            while (search != null) {
+                if (search.equals(expectedName)) {
+                    found = true;
+                    break;
+                }
+
+                if (search.equals(table.getFullyQualifiedName())) {
+                    search = table.getSuperFullyQualifiedName();
+
+                } else {
+                    String finalCur = search;
+
+                    var curTable = importer.getSymbolTableOf(search)
+                            .or(() -> importer.tryImplicitImport(finalCur));
+
+                    if (curTable.isEmpty()) break;
+                    search = curTable.get().getSuperFullyQualifiedName();
+                }
+            }
+
+            if (!found) return false;
+        }
+
+        return true;
     }
 }
 

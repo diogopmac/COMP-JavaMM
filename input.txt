@@ -1,5 +1,6 @@
 package pt.up.fe.comp;
 
+
 import examples.Auxi;
 
 class ImportedClassesCallWithArgExpectingSuperClass extends Auxi {
