@@ -1,20 +1,17 @@
 package pt.up.fe.comp2026.optimization;
 
+import org.specs.comp.ollir.ArrayOperand;
 import org.specs.comp.ollir.Element;
 import org.specs.comp.ollir.InstructionType;
 import org.specs.comp.ollir.Operand;
-import org.specs.comp.ollir.inst.AssignInstruction;
-import org.specs.comp.ollir.inst.Instruction;
+import org.specs.comp.ollir.inst.*;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp2026.CompilerConfig;
 
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
+import java.util.*;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -50,6 +47,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
         var reg = CompilerConfig.getRegisterAllocation(ollirResult.config());
 
         HashMap<Instruction, HashSet<String>> def = new HashMap<>();
+        HashMap<Instruction, HashSet<String>> use = new HashMap<>();
 
         if (reg != -1) {
             var classUnit = ollirResult.getOllirClass();
@@ -57,23 +55,104 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
             for (var method : classUnit.getMethods()) {
                 for (var inst : method.getInstructions()) {
-                    HashSet<String> defines = new HashSet<>();
-
-                    if (inst.getInstType() == InstructionType.ASSIGN) {
-                        AssignInstruction assignInst = (AssignInstruction) inst;
-                        Element left = assignInst.getDest();
-
-                        if (left instanceof Operand op) {
-                            defines.add(op.getName());
-                        }
-                    }
-
-                    def.put(inst, defines);
+                    def.put(inst, getDef(inst));
+                    use.put(inst, getUse(inst));
                 }
             }
         }
 
         return ollirResult;
+    }
+
+    private HashSet<String> getDef(Instruction inst) {
+        HashSet<String> defines = new HashSet<>();
+        if (inst.getInstType() == InstructionType.ASSIGN) {
+            AssignInstruction assignInst = (AssignInstruction) inst;
+            var left = assignInst.getDest();
+
+            if (left instanceof Operand op) {
+                defines.add(op.getName());
+            }
+        }
+        return defines;
+    }
+
+    private HashSet<String> getUse(Instruction inst) {
+        HashSet<String> uses = new HashSet<>();
+
+        switch (inst.getInstType()) {
+            case ASSIGN -> {
+                AssignInstruction assignInst = (AssignInstruction) inst;
+
+                var right = assignInst.getRhs();
+                var left = assignInst.getDest();
+
+                uses.addAll(getUse(right));
+
+                if (left instanceof ArrayOperand arr) {
+                    for (var el : arr.getIndexOperands()) {
+                        addElemUse(el, uses);
+                    }
+                }
+            }
+
+            case UNARYOPER -> {
+                UnaryOpInstruction unOpInst = (UnaryOpInstruction) inst;
+
+                addElemUse(unOpInst.getOperand(), uses);
+            }
+
+            case BINARYOPER -> {
+                BinaryOpInstruction binOpInst = (BinaryOpInstruction) inst;
+
+                addElemUse(binOpInst.getLeftOperand(), uses);
+                addElemUse(binOpInst.getRightOperand(), uses);
+            }
+
+            case CALL -> {
+                CallInstruction callInst = (CallInstruction) inst;
+
+                for (var arg : callInst.getArguments()) {
+                    addElemUse(arg, uses);
+                }
+            }
+
+            case BRANCH -> {
+                CondBranchInstruction branchInst = (CondBranchInstruction) inst;
+
+                var cond = branchInst.getCondition();
+                uses.addAll(getUse(cond));
+            }
+
+            case RETURN -> {
+                ReturnInstruction retInst = (ReturnInstruction) inst;
+
+                if (retInst.getOperand().isPresent()) {
+                    addElemUse(retInst.getOperand().get(), uses);
+                }
+            }
+
+            case NOPER -> {
+                SingleOpInstruction singleOpInst = (SingleOpInstruction) inst;
+
+                addElemUse(singleOpInst.getSingleOperand(), uses);
+            }
+        }
+        return uses;
+    }
+
+    private void addElemUse(Element elem, HashSet<String> uses) {
+        if (elem instanceof Operand op) {
+            if (!op.isLiteral()) {
+                uses.add(op.getName());
+            }
+        }
+
+        if (elem instanceof ArrayOperand arr) {
+            for (var el : arr.getIndexOperands()) {
+                addElemUse(el, uses);
+            }
+        }
     }
 
 }
