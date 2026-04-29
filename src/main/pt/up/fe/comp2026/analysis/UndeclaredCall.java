@@ -6,14 +6,13 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
+import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 import static pt.up.fe.comp2026.analysis.UnavailableObject.matches;
@@ -30,7 +29,11 @@ public class UndeclaredCall extends AnalysisVisitor {
         this.importer = Importer.fromThisClassPath();
 
         List<JmmNode> children = call.getChildren();
-        boolean hasReceiver = !children.isEmpty() && isReceiver(children.getFirst(), table);
+        // The first child can be a PARENTHESIS_EXPR
+        JmmNode firstChild = children.isEmpty() ? null : children.getFirst();
+        JmmNode receiver = firstChild == null ? null : unwrapParenthesis(firstChild);
+
+        boolean hasReceiver = receiver != null && isReceiver(receiver, table);
 
         String calledName = call.get("name");
 
@@ -43,9 +46,6 @@ public class UndeclaredCall extends AnalysisVisitor {
             methodFinder(call, table, calledName, argTypes);
             return null;
         }
-
-        // Get type of call (this, new, or reference)
-        JmmNode receiver = children.getFirst();
 
         // Get arguments and argument Types (to compare later)
         List<JmmNode> args = children.subList(1, children.size());
@@ -60,7 +60,7 @@ public class UndeclaredCall extends AnalysisVisitor {
                 Optional<SymbolTable> importedTable = importer.getSymbolTableOf(importedClass);
 
                 if (importedTable.isPresent()) {
-                    if (searchMethod(argTypes, calledName, importedTable.get())) return null;
+                    if (searchMethod(argTypes, calledName, importedTable.get(), table)) return null;
                 }
             }
             methodFinder(call, table, calledName, argTypes);
@@ -69,6 +69,11 @@ public class UndeclaredCall extends AnalysisVisitor {
         else if (JmmKind.FUNCTION_CALL.check(receiver)) {
             visitCalls(receiver, table);
         }
+        // NEW_OBJECT is not treated in this pass, but calls like
+        // (new Object()).call() can happen, and these are valid
+        else if (JmmKind.NEW_OBJECT.check(receiver)) {
+            return null;
+        }
         else {
             addReport(newError(call, "Unsupported receiver type."));
         }
@@ -76,10 +81,18 @@ public class UndeclaredCall extends AnalysisVisitor {
         return null;
     }
 
+    private JmmNode unwrapParenthesis(JmmNode node) {
+        while (JmmKind.PARENTHESIS_EXPR.check(node)) {
+            node = node.getChild(0);
+        }
+        return node;
+    }
+
     private boolean isReceiver(JmmNode node, SymbolTable table) {
         // Both THIS and FUNCTION_CALL are receivers by default
         if (JmmKind.THIS.check(node)) return true;
         if (JmmKind.FUNCTION_CALL.check(node)) return true;
+        if (JmmKind.NEW_OBJECT.check(node)) return true;
 
         // In case of VAR_REF_EXPR, it depends on the Type:
         // It can only be a receiver if it is a class, primitive are always arguments.
@@ -119,21 +132,22 @@ public class UndeclaredCall extends AnalysisVisitor {
                     .or(() -> importer.tryImplicitImport(extName));
 
             if (extTable.isPresent()) {
-                if (searchMethod(argTypes, calledName, extTable.get())) return;
+                if (searchMethod(argTypes, calledName, extTable.get(), table)) return;
             }
 
-            addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+            addReport(newError(call, String.format("[1] Method '%s' does not exist.", calledName)));
+            return;
         }
         if (args_mismatch) {
             addReport(newError(call, String.format("Method '%s' exists but argument types do not match.", calledName)));
         }
         else {
-            addReport(newError(call, String.format("Method '%s' does not exist.", calledName)));
+            addReport(newError(call, String.format("[2] Method '%s' does not exist.", calledName)));
         }
 
     }
 
-    private boolean searchMethod(List<JmmType> argTypes, String calledName, SymbolTable importedTable) {
+    private boolean searchMethod(List<JmmType> argTypes, String calledName, SymbolTable importedTable, SymbolTable table) {
         List<MethodSymbol> importedMethods = importedTable.getMethods(calledName);
 
         if (!importedMethods.isEmpty()) {
@@ -141,10 +155,58 @@ public class UndeclaredCall extends AnalysisVisitor {
                 if (matches(method, argTypes)) {
                     return true;
                 }
+                if (searchClass(method.parameters().stream().map(Symbol::type).toList(), argTypes, table)) {
+                    return true;
+                }
             }
         }
 
         return false;
+    }
+
+    private boolean searchClass(List<JmmType> parameters, List<JmmType> argTypes, SymbolTable table) {
+        if (parameters.size() != argTypes.size()) return false;
+
+        for (int i = 0; i < argTypes.size(); i++) {
+            var expected = parameters.get(i);
+            var actual = argTypes.get(i);
+
+            if (expected.equals(actual)) continue;
+
+            if (!(expected instanceof JmmClassType expectedClass && actual instanceof JmmClassType)) return false;
+
+            String expectedName = expectedClass.fullyQualifiedName();
+            String actualName = ((JmmClassType) actual).fullyQualifiedName();
+
+            if ("Object".equals(expectedName) || expectedName.endsWith(".Object")) return true;
+
+            String search = actualName;
+            boolean found = false;
+
+            while (search != null) {
+                if (search.equals(expectedName)) {
+                    found = true;
+                    break;
+                }
+
+                if (search.equals(table.getFullyQualifiedName())) {
+                    search = table.getSuperFullyQualifiedName();
+
+                } else {
+                    String finalCur = search;
+
+                    var curTable = importer.getSymbolTableOf(search)
+                            .or(() -> importer.tryImplicitImport(finalCur));
+
+                    if (curTable.isEmpty()) break;
+                    search = curTable.get().getSuperFullyQualifiedName();
+                }
+            }
+
+            if (!found) return false;
+        }
+
+        return true;
     }
 }
 
