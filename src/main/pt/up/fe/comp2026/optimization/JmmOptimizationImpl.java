@@ -48,6 +48,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         HashMap<Instruction, HashSet<String>> def = new HashMap<>();
         HashMap<Instruction, HashSet<String>> use = new HashMap<>();
+        HashMap<Instruction, HashSet<String>> in = new HashMap<>();
+        HashMap<Instruction, HashSet<String>> out = new HashMap<>();
 
         if (reg != -1) {
             var classUnit = ollirResult.getOllirClass();
@@ -57,6 +59,30 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 for (var inst : method.getInstructions()) {
                     def.put(inst, getDef(inst));
                     use.put(inst, getUse(inst));
+                    in.put(inst, new HashSet<>());
+                    out.put(inst, new HashSet<>());
+                }
+
+                var hasChanges = true;
+                while (hasChanges) {
+                    hasChanges = false;
+                    for (var cur : method.getInstructions()) {
+                        var prevIn = new HashSet<>(in.get(cur));
+                        var prevOut = new HashSet<>(out.get(cur));
+
+                        var curOut = new HashSet<>(out.get(cur));
+                        curOut.removeAll(def.get(cur));
+                        var curUse = new HashSet<>(use.get(cur));
+                        curUse.addAll(curOut);
+
+                        in.replace(cur, curUse);
+
+                        for (var s : cur.getSuccessorsAsInst()) {
+                            out.get(cur).addAll(in.get(s));
+                        }
+
+                        if (!prevIn.equals(in.get(cur)) || !prevOut.equals(out.get(cur))) hasChanges = true;
+                    }
                 }
             }
         }
