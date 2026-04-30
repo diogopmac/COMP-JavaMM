@@ -46,10 +46,10 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         var reg = CompilerConfig.getRegisterAllocation(ollirResult.config());
 
-        HashMap<Instruction, HashSet<String>> def = new HashMap<>();
-        HashMap<Instruction, HashSet<String>> use = new HashMap<>();
-        HashMap<Instruction, HashSet<String>> in = new HashMap<>();
-        HashMap<Instruction, HashSet<String>> out = new HashMap<>();
+        Map<Instruction, Set<String>> def = new HashMap<>();
+        Map<Instruction, Set<String>> use = new HashMap<>();
+        Map<Instruction, Set<String>> in = new HashMap<>();
+        Map<Instruction, Set<String>> out = new HashMap<>();
 
         if (reg != -1) {
             var classUnit = ollirResult.getOllirClass();
@@ -90,8 +90,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
         return ollirResult;
     }
 
-    private HashSet<String> getDef(Instruction inst) {
-        HashSet<String> defines = new HashSet<>();
+    private Set<String> getDef(Instruction inst) {
+        Set<String> defines = new HashSet<>();
         if (inst.getInstType() == InstructionType.ASSIGN) {
             AssignInstruction assignInst = (AssignInstruction) inst;
             var left = assignInst.getDest();
@@ -103,8 +103,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
         return defines;
     }
 
-    private HashSet<String> getUse(Instruction inst) {
-        HashSet<String> uses = new HashSet<>();
+    private Set<String> getUse(Instruction inst) {
+        Set<String> uses = new HashSet<>();
 
         switch (inst.getInstType()) {
             case ASSIGN -> {
@@ -167,7 +167,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
         return uses;
     }
 
-    private void addElemUse(Element elem, HashSet<String> uses) {
+    private void addElemUse(Element elem, Set<String> uses) {
         if (elem instanceof Operand op) {
             if (!op.isLiteral()) {
                 uses.add(op.getName());
@@ -179,6 +179,32 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 addElemUse(el, uses);
             }
         }
+    }
+
+    private Map<String, Set<String>> buildInferenceGraph(List<Instruction> instructions, Map<Instruction, Set<String>> in, Map<Instruction, Set<String>> out) {
+        Set<String> variables = new HashSet<>();
+        for (var inst : instructions) {
+            variables.addAll(in.get(inst));
+        }
+
+        Map<String, Set<String>> graph = new HashMap<>();
+        for (var v : variables) {
+            graph.put(v, new HashSet<>());
+        }
+
+        for (var inst : instructions) {
+            var vars = in.get(inst);
+
+            for (var v1 : vars) {
+                for (var v2 : vars) {
+                    if (!v1.equals(v2)) {
+                        graph.get(v1).add(v2);
+                    }
+                }
+            }
+        }
+
+        return graph;
     }
 
 }
