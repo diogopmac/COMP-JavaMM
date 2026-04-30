@@ -92,8 +92,14 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 }
 
                 var coloredGraph = buildColoredGraph(stack, inferenceGraph);
+
+                var varTable = method.getVarTable();
+                for (var v : coloredGraph.keySet()) {
+                    varTable.get(v).setVirtualReg(coloredGraph.get(v));
+                }
             }
         }
+
 
         return ollirResult;
     }
@@ -210,6 +216,16 @@ public class JmmOptimizationImpl implements JmmOptimization {
                     }
                 }
             }
+
+            vars = out.get(inst);
+
+            for (var v1 : vars) {
+                for (var v2 : vars) {
+                    if (!v1.equals(v2)) {
+                        graph.get(v1).add(v2);
+                    }
+                }
+            }
         }
 
         return graph;
@@ -260,7 +276,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 }
             }
 
-            int color = 0;
+            int color = 1;
             while (used.contains(color)) {
                 color++;
             }
