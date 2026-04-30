@@ -87,6 +87,11 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
                 var inferenceGraph = buildInferenceGraph(method.getInstructions(), in, out);
                 var stack = buildColoringStack(reg, inferenceGraph);
+                while (stack == null) {
+                    stack = buildColoringStack(++reg, inferenceGraph);
+                }
+
+                var coloredGraph = buildColoredGraph(stack, inferenceGraph);
             }
         }
 
@@ -228,7 +233,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
             }
 
             if (curNode == null) {
-                return buildColoringStack(k+1, graph);
+                return null;
             }
 
             stack.push(curNode);
@@ -240,6 +245,30 @@ public class JmmOptimizationImpl implements JmmOptimization {
         }
 
         return stack;
+    }
+
+    Map<String, Integer> buildColoredGraph(Deque<String> stack, Map<String, Set<String>> graph) {
+        Map<String, Integer> colorGraph = new HashMap<>();
+
+        while (!stack.isEmpty()) {
+            var v = stack.pop();
+            Set<Integer> used = new HashSet<>();
+
+            for (var neighbour : graph.get(v)) {
+                if (colorGraph.containsKey(neighbour)) {
+                    used.add(colorGraph.get(neighbour));
+                }
+            }
+
+            int color = 0;
+            while (used.contains(color)) {
+                color++;
+            }
+
+            colorGraph.put(v, color);
+        }
+
+        return colorGraph;
     }
 
 }
