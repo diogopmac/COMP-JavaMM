@@ -84,6 +84,9 @@ public class JmmOptimizationImpl implements JmmOptimization {
                         if (!prevIn.equals(in.get(cur)) || !prevOut.equals(out.get(cur))) hasChanges = true;
                     }
                 }
+
+                var inferenceGraph = buildInferenceGraph(method.getInstructions(), in, out);
+                var stack = buildColoringStack(reg, inferenceGraph);
             }
         }
 
@@ -205,6 +208,38 @@ public class JmmOptimizationImpl implements JmmOptimization {
         }
 
         return graph;
+    }
+
+    Deque<String> buildColoringStack(int k, Map<String, Set<String>> graph) {
+        Deque<String> stack = new ArrayDeque<>();
+        Map<String, Set<String>> temp = new HashMap<>();
+        for (var entry : graph.entrySet()) {
+            temp.put(entry.getKey(), new HashSet<>(entry.getValue()));
+        }
+
+        while (!temp.isEmpty()) {
+            String curNode = null;
+
+            for (var node : temp.keySet()) {
+                if (temp.get(node).size() < k) {
+                    curNode = node;
+                    break;
+                }
+            }
+
+            if (curNode == null) {
+                return buildColoringStack(k+1, graph);
+            }
+
+            stack.push(curNode);
+
+            for (var neighbor : temp.get(curNode)) {
+                temp.get(neighbor).remove(curNode);
+            }
+            temp.remove(curNode);
+        }
+
+        return stack;
     }
 
 }
