@@ -53,23 +53,12 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(NEW_OBJECT, this::visitNewObject);
     }
 
-    /*
-    class InstantiateAndStoreInField {
-        InstantiateAndStoreInField other;
-
-        public void method() {
-            other = new InstantiateAndStoreInField();
-        }
+    private OllirExprResult visitThis(JmmNode node, Void unused) {
+        var type = types.getExprType(node);
+        String ollirThisType = ollirTypes.toOllirType(type);
+        String code = "this" + ollirThisType;
+        return new OllirExprResult(code);
     }
-
-    myClass A = new myClass();
- 	A.m1();
-
-    A.myClass :=.myClass new(myClass).myClass;
-    invokespecial(A.myClass,"<init>").V;
-    invokevirtual(A.myClass,"m1").V;
-    */
-
 
     private OllirExprResult visitNewObject(JmmNode object, Void unused) {
         var type = types.getExprType(object);
@@ -85,14 +74,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         return new OllirExprResult(temp, computation);
     }
-
-    private OllirExprResult visitThis(JmmNode node, Void unused) {
-        var type = types.getExprType(node);
-        String ollirThisType = ollirTypes.toOllirType(type);
-        String code = "this" + ollirThisType;
-        return new OllirExprResult(code);
-    }
-
 
     private OllirExprResult visitFunctionCall(JmmNode node, Void unused) {
         var children = node.getChildren();
