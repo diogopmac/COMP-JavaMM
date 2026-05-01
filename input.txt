@@ -1,14 +1,9 @@
 package pt.up.fe.comp;
 
+class InstantiateAndStoreInField {
+    InstantiateAndStoreInField other;
 
-class LocalSimpleCallOverVar {
-
-    public int callee() {
-        return 0;
-    }
-
-    public void method(LocalSimpleCallOverVar sc) {
-        int a;
-        a = sc.callee();
+    public void method() {
+        other = new InstantiateAndStoreInField();
     }
 }

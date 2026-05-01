@@ -50,6 +50,40 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(BOOLEAN_LITERAL, this::visitBoolean);
         addVisit(THIS, this::visitThis);
         addVisit(FUNCTION_CALL, this::visitFunctionCall);
+        addVisit(NEW_OBJECT, this::visitNewObject);
+    }
+
+    /*
+    class InstantiateAndStoreInField {
+        InstantiateAndStoreInField other;
+
+        public void method() {
+            other = new InstantiateAndStoreInField();
+        }
+    }
+
+    myClass A = new myClass();
+ 	A.m1();
+
+    A.myClass :=.myClass new(myClass).myClass;
+    invokespecial(A.myClass,"<init>").V;
+    invokevirtual(A.myClass,"m1").V;
+    */
+
+
+    private OllirExprResult visitNewObject(JmmNode object, Void unused) {
+        var type = types.getExprType(object);
+        var ollirType = ollirTypes.toOllirType(type);
+        var temp = ollirTypes.nextTemp() + ollirType;
+
+        String objectName = object.get("name");
+
+        var computation = new StringBuilder();
+        computation.append(temp).append(" := ").append(ollirType)
+                .append(" new(").append(objectName).append(")").append(ollirType).append(";\n");
+        computation.append("invokespecial(").append(temp).append(", \"<init>\").V;\n");
+
+        return new OllirExprResult(temp, computation);
     }
 
     private OllirExprResult visitThis(JmmNode node, Void unused) {
