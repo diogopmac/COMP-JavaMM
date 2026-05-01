@@ -132,6 +132,9 @@ public class TypeUtils {
                     var typeNode = param.getChildren(TYPE).getFirst();
                     var type = convertType(typeNode);
                     if (type instanceof JmmClassType ct) {
+                        if (Objects.equals(ct.name(), table.getClassName())) {
+                            return JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
+                        }
                         return table.getImports().stream()
                                 .filter(imp -> imp.endsWith(ct.name()))
                                 .findFirst()

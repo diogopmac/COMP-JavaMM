@@ -1,13 +1,14 @@
 package pt.up.fe.comp;
 
 
-import examples.Auxi;
+class LocalSimpleCallOverVar {
 
-class ImportedClassesCallWithArgExpectingSuperClass extends Auxi {
-
-    public void method(Auxi auxi) {
-        int a;
-        a = auxi.instanceExpectingAuxi(this);
+    public int callee() {
+        return 0;
     }
 
+    public void method(LocalSimpleCallOverVar sc) {
+        int a;
+        a = sc.callee();
+    }
 }
