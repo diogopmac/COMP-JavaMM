@@ -132,6 +132,9 @@ public class TypeUtils {
                     var typeNode = param.getChildren(TYPE).getFirst();
                     var type = convertType(typeNode);
                     if (type instanceof JmmClassType ct) {
+                        if (Objects.equals(ct.name(), table.getClassName())) {
+                            return JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
+                        }
                         return table.getImports().stream()
                                 .filter(imp -> imp.endsWith(ct.name()))
                                 .findFirst()
@@ -228,7 +231,10 @@ public class TypeUtils {
             throw new RuntimeException("Method not found: " + methodName);
         }
 
-        JmmNode receiver = children.getFirst();
+        // The first child can be a PARENTHESIS_EXPR
+        JmmNode firstChild = children.isEmpty() ? null : children.getFirst();
+        JmmNode receiver = firstChild == null ? null : unwrapParenthesis(firstChild);
+
         JmmType receiverType;
         try {
             receiverType = getExprType(receiver);
@@ -272,12 +278,8 @@ public class TypeUtils {
         if (receiverType instanceof JmmClassType ct) {
             String className = ct.fullyQualifiedName();
 
-            System.out.println(className);
-
             var importedTable = importer.getSymbolTableOf(className)
                     .or(() -> importer.tryImplicitImport(className));
-
-            System.out.println(importedTable.isPresent());
 
             if (importedTable.isPresent()) {
                 var methods = importedTable.get().getMethods(methodName);
@@ -287,6 +289,37 @@ public class TypeUtils {
             }
         }
 
+        if (JmmKind.NEW_OBJECT.check(receiver)) {
+            String className = receiver.get("name");
+
+            Optional<String> fullyQualifiedName = table.getImportedFullyQualifiedName(className);
+
+            if (fullyQualifiedName.isPresent()) {
+                Optional<SymbolTable> importedTable = importer.getSymbolTableOf(fullyQualifiedName.get());
+                if (importedTable.isPresent()) {
+                    var methods = importedTable.get().getMethods(methodName);
+                    if (!methods.isEmpty()) {
+                        return methods.getFirst().returnType();
+                    }
+                }
+            }
+
+            Optional<SymbolTable> implicitTable = importer.tryImplicitImport(className);
+            if (implicitTable.isPresent()) {
+                var methods = implicitTable.get().getMethods(methodName);
+                if (!methods.isEmpty()) {
+                    return methods.getFirst().returnType();
+                }
+            }
+
+            var method = table.getMethods().stream()
+                    .filter(m -> m.name().equals(methodName))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Method not found: " + methodName));
+
+            return method.returnType();
+        }
+
         var method = table.getMethods().stream()
                 .filter(m -> m.name().equals(methodName))
                 .findFirst()
@@ -294,6 +327,13 @@ public class TypeUtils {
 
         return method.returnType();
 
+    }
+
+    private JmmNode unwrapParenthesis(JmmNode node) {
+        while (JmmKind.PARENTHESIS_EXPR.check(node)) {
+            node = node.getChild(0);
+        }
+        return node;
     }
 
 }
