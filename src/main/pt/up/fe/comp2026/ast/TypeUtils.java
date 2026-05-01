@@ -275,12 +275,8 @@ public class TypeUtils {
         if (receiverType instanceof JmmClassType ct) {
             String className = ct.fullyQualifiedName();
 
-            System.out.println(className);
-
             var importedTable = importer.getSymbolTableOf(className)
                     .or(() -> importer.tryImplicitImport(className));
-
-            System.out.println(importedTable.isPresent());
 
             if (importedTable.isPresent()) {
                 var methods = importedTable.get().getMethods(methodName);

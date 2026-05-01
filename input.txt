@@ -1,9 +1,11 @@
 package pt.up.fe.comp;
 
-class InstantiateAndStoreInField {
-    InstantiateAndStoreInField other;
+import examples.Auxi;
+
+class ImportedClassesSimpleCallFromNewInstance {
 
     public void method() {
-        other = new InstantiateAndStoreInField();
+        int a;
+        a = (new Auxi()).instanceCallInt();
     }
 }
