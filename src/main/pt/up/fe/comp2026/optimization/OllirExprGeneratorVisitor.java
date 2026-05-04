@@ -324,7 +324,12 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             return new OllirExprResult(code, computation);
         }
 
-        String varName = node.getChild(0).get("name");
+        JmmNode child = node.getChild(0);
+        while (PARENTHESIS_EXPR.check(child)) {
+            child = child.getChild(0);
+        }
+
+        String varName = child.get("name");
         String varCode = ollirTypes.sanitizeId(varName) + resOllirType;
         String incrementOp = op.equals("++") ? "+" : "-";
 
