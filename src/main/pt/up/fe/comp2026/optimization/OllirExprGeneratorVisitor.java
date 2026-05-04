@@ -5,6 +5,7 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
+import pt.up.fe.comp.jmm.ast.AJmmNode;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.AccessType;
@@ -51,6 +52,8 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(THIS, this::visitThis);
         addVisit(FUNCTION_CALL, this::visitFunctionCall);
         addVisit(NEW_OBJECT, this::visitNewObject);
+        addVisit(NEW_EMPTY_ARRAY, this::visitEmptyArray);
+        addVisit(ACCESS_ARRAY, this::visitAccessArray);
     }
 
     private OllirExprResult visitThis(JmmNode node, Void unused) {
@@ -151,6 +154,38 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         if (!argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
 
         computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+
+        return new OllirExprResult(temp, computation);
+    }
+
+    private OllirExprResult visitEmptyArray(JmmNode node, Void unused) {
+        var type = types.getExprType(node);
+        String ollirArrayType = ollirTypes.toOllirType(type);
+        var temp = ollirTypes.nextTemp() + ollirArrayType;
+
+        var computation = new StringBuilder();
+        computation.append(SPACE);
+
+        return new OllirExprResult(temp, computation);
+    }
+
+    private OllirExprResult visitAccessArray(JmmNode node, Void unused) {
+        var arrayExpr = visit(node.getChild(0));
+        var arrayAccess = visit(node.getChild(1));
+
+        var type = types.getExprType(node);
+        String ollirArrayType = ollirTypes.toOllirType(type);
+        var temp = ollirTypes.nextTemp() + ollirArrayType;
+
+        var computation = new StringBuilder();
+
+        computation.append(arrayExpr.getComputation());
+        computation.append(arrayAccess.getComputation());
+
+        computation.append(temp).append(" :=").append(ollirArrayType);
+        computation.append(SPACE).append(arrayExpr.getCode());
+        computation.append("[").append(arrayAccess.getCode()).append("]");
+        computation.append(ollirArrayType).append(END_STMT);
 
         return new OllirExprResult(temp, computation);
     }

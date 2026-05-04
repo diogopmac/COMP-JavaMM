@@ -268,9 +268,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-
-        var rhs = exprVisitor.visit(node.getChild(0));
-
         // code to compute self
         // statement has type of lhs
         var varName = node.get(JmmAttributes.ASSIGN_STMT.VAR);
@@ -280,41 +277,68 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         var code = new StringBuilder();
 
-        if (table.getField(varName).isPresent()) {
+        if (node.getChildren().size() == 1) {
+            var rhs = exprVisitor.visit(node.getChild(0));
+
+            if (table.getField(varName).isPresent()) {
+                code.append(rhs.getComputation());
+
+                code.append("putfield");
+                code.append(L_PARENTHESIS);
+
+                code.append("this");
+                code.append(COMMA);
+                code.append(SPACE);
+
+                code.append(varCode);
+                code.append(COMMA);
+                code.append(SPACE);
+
+                code.append(rhs.getCode());
+                code.append(R_PARENTHESIS);
+
+                code.append(".V");
+                code.append(END_STMT);
+
+            } else {
+                // code to compute the children
+                code.append(rhs.getComputation());
+
+                code.append(varCode);
+                code.append(SPACE);
+
+                code.append(ASSIGN);
+                code.append(typeString);
+                code.append(SPACE);
+
+                code.append(rhs.getCode());
+
+                code.append(END_STMT);
+            }
+        }
+        else {
+            var index = exprVisitor.visit(node.getChild(0));
+            var rhs = exprVisitor.visit(node.getChild(1));
+
+            code.append(index.getComputation());
             code.append(rhs.getComputation());
 
-            code.append("putfield");
-            code.append(L_PARENTHESIS);
-
-            code.append("this");
-            code.append(COMMA);
-            code.append(SPACE);
+            JmmType elementType = thisType.asArray().itemType();
+            String elementTypeString = ollirTypes.toOllirType(elementType);
 
             code.append(varCode);
-            code.append(COMMA);
+            code.append("[");
+            code.append(index.getCode());
+            code.append("]");
+            code.append(elementTypeString);
             code.append(SPACE);
-
-            code.append(rhs.getCode());
-            code.append(R_PARENTHESIS);
-
-            code.append(".V");
-            code.append(END_STMT);
-
-        } else {
-            // code to compute the children
-            code.append(rhs.getComputation());
-
-            code.append(varCode);
-            code.append(SPACE);
-
             code.append(ASSIGN);
-            code.append(typeString);
+            code.append(elementTypeString);
             code.append(SPACE);
-
             code.append(rhs.getCode());
-
             code.append(END_STMT);
         }
+
         return code.toString();
     }
 

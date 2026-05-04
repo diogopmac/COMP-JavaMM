@@ -1,11 +1,8 @@
 package pt.up.fe.comp;
 
-import examples.Auxi;
-
-class ImportedClassesSimpleCallFromNewInstance {
-
-    public void method() {
-        int a;
-        a = (new Auxi()).instanceCallInt();
+class ArrayAccessComplex {
+    public int method(int[] a, int i) {
+        a[i + 2] = 5;
+        return a[i * 2];
     }
 }
