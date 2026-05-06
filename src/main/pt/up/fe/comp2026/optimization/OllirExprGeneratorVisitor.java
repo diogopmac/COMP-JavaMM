@@ -55,6 +55,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(NEW_EMPTY_ARRAY, this::visitEmptyArray);
         addVisit(ACCESS_ARRAY, this::visitAccessArray);
         addVisit(LENGTH, this::visitArrayLength);
+        addVisit(NEW_ARRAY, this::visitArrayInitializer);
     }
 
     private OllirExprResult visitThis(JmmNode node, Void unused) {
@@ -75,6 +76,49 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(temp).append(" := ").append(ollirType)
                 .append(" new(").append(objectName).append(")").append(ollirType).append(";\n");
         computation.append("invokespecial(").append(temp).append(", \"<init>\").V;\n");
+
+        return new OllirExprResult(temp, computation);
+    }
+
+    private OllirExprResult visitArrayInitializer(JmmNode node, Void unused) {
+        var elements = node.getChildren();
+
+        var type = types.getExprType(node);
+        String ollirType = ollirTypes.toOllirType(type);
+
+        var elemType = type.asArray().itemType();
+        String elemOllirType = ollirTypes.toOllirType(elemType);
+
+        String temp = ollirTypes.nextTemp() + ollirType;
+
+        StringBuilder computation = new StringBuilder();
+
+        int size = elements.size();
+
+        computation.append(temp)
+                .append(" :=").append(ollirType)
+                .append(" new(array, ")
+                .append(size).append(elemOllirType)
+                .append(")")
+                .append(ollirType)
+                .append(";\n");
+
+        for (int i = 0; i < size; i++) {
+            var elem = visit(elements.get(i));
+
+            computation.append(elem.getComputation());
+
+            computation.append(temp)
+                    .append("[")
+                    .append(i).append(elemOllirType)
+                    .append("]")
+                    .append(elemOllirType)
+                    .append(" :=")
+                    .append(elemOllirType)
+                    .append(" ")
+                    .append(elem.getCode())
+                    .append(";\n");
+        }
 
         return new OllirExprResult(temp, computation);
     }
