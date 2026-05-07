@@ -5,6 +5,7 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
+import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.ast.AJmmNode;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
@@ -89,7 +90,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         var computation = new StringBuilder();
         computation.append(lhs.getComputation());
 
-        computation.append(temp).append(" := ").append(ollirType).append(SPACE);
+        computation.append(temp).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE);
         computation.append("arraylength(").append(lhs.getCode()).append(")");
         computation.append(ollirType).append(END_STMT);
 
@@ -106,6 +107,12 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         StringBuilder computation = new StringBuilder();
 
         if (children.isEmpty()) {
+            if (returnType == JmmPrimitiveType.VOID) {
+                computation.append("invokevirtual(this.").append(table.getClassName())
+                        .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"")
+                        .append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+                return new OllirExprResult("", computation);
+            }
             computation.append(temp).append(SPACE).append(ASSIGN).append(returnOllirType).append(SPACE);
             computation.append("invokevirtual(this.").append(table.getClassName())
                     .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"")
@@ -127,6 +134,15 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
                 computation.append(r.getComputation());
                 return r.getCode();
             }).collect(Collectors.joining(", "));
+
+            if (returnType == JmmPrimitiveType.VOID) {
+                computation.append("invokestatic(").append(receiverName)
+                        .append(COMMA).append(SPACE).append("\"")
+                        .append(methodName).append("\"");
+                if (!argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
+                computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+                return new OllirExprResult("", computation);
+            }
 
             computation.append(temp);
             computation.append(SPACE);
@@ -156,6 +172,15 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             computation.append(r.getComputation());
             return r.getCode();
         }).collect(Collectors.joining(", "));
+
+        if (returnType == JmmPrimitiveType.VOID) {
+            computation.append("invokevirtual(").append(receiver.getCode())
+                    .append(COMMA).append(SPACE).append("\"")
+                    .append(methodName).append("\"");
+            if (!argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
+            computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+            return new OllirExprResult("", computation);
+        }
 
         computation.append(temp);
         computation.append(SPACE);

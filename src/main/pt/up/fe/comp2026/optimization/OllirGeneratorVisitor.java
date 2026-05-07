@@ -411,6 +411,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(stmtsCode);
         }
 
+        if (currentMethod.returnType() == JmmPrimitiveType.VOID && node.getChildren(RETURN_STMT).isEmpty()) {
+            code.append("\nret.V;\n");
+        }
+
         code.append(R_BRACKET);
         code.append(NL);
 
