@@ -1,9 +1,8 @@
 package pt.up.fe.comp;
 
-import examples.Pair;
-                class Main {
-                    void foo(){
-                        Pair p;
-                        p = new Pair(1,2);
-                    }
-                }
+class ArrayAccessComplex {
+    public int method(int[] a, int i) {
+        a[i + 2] = 5;
+        return a[i * 2];
+    }
+}

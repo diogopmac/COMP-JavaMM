@@ -1,9 +1,11 @@
 package pt.up.fe.comp2026.ast;
 
+import com.google.gson.internal.bind.util.ISO8601Utils;
 import pt.up.fe.comp.jmm.analysis.table.MethodSymbol;
 import pt.up.fe.comp.jmm.analysis.table.Signature;
 import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
@@ -130,6 +132,9 @@ public class TypeUtils {
                     var typeNode = param.getChildren(TYPE).getFirst();
                     var type = convertType(typeNode);
                     if (type instanceof JmmClassType ct) {
+                        if (Objects.equals(ct.name(), table.getClassName())) {
+                            return JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
+                        }
                         return table.getImports().stream()
                                 .filter(imp -> imp.endsWith(ct.name()))
                                 .findFirst()
@@ -200,6 +205,145 @@ public class TypeUtils {
 
     private JmmType getMethodCallType(JmmNode functionCall) {
         var methodName = functionCall.get("name");
+        var children = functionCall.getChildren();
+        Importer importer = Importer.fromThisClassPath();
+
+        if (children.isEmpty() || JmmKind.THIS.check(children.getFirst())) {
+            var method = table.getMethods().stream()
+                    .filter(m -> m.name().equals(methodName))
+                    .findFirst();
+            if (method.isPresent()) {
+                return method.get().returnType();
+            }
+            String extName = table.getSuperFullyQualifiedName();
+            if (extName != null) {
+                var superTable = importer.getSymbolTableOf(extName)
+                        .or(() -> importer.tryImplicitImport(extName));
+
+                if (superTable.isPresent()) {
+                    var importedMethod = superTable.get().getMethods(methodName).stream().findFirst();
+                    if (importedMethod.isPresent()) {
+                        return importedMethod.get().returnType();
+                    }
+                }
+            }
+
+            throw new RuntimeException("Method not found: " + methodName);
+        }
+
+        // The first child can be a PARENTHESIS_EXPR
+        JmmNode firstChild = children.isEmpty() ? null : children.getFirst();
+        JmmNode receiver = firstChild == null ? null : unwrapParenthesis(firstChild);
+
+        JmmType receiverType;
+        try {
+            receiverType = getExprType(receiver);
+        } // It can possibly be a class name, since getExprType does not return class
+        catch (RuntimeException e) {
+            if (JmmKind.VAR_REF_EXPR.check(receiver)) {
+                String possibleClassName = receiver.get("name");
+
+                if (Objects.equals(possibleClassName, table.getClassName())) {
+                    var method = table.getMethods().stream()
+                            .filter(m -> m.name().equals(methodName))
+                            .findFirst()
+                            .orElseThrow(() -> new RuntimeException("Method not found: " + methodName));
+                    return method.returnType();
+                }
+
+                for (String imp : table.getImports()) {
+                    if (imp.endsWith(possibleClassName)) {
+
+                        var importedTable = importer.getSymbolTableOf(imp);
+                        if (importedTable.isPresent()) {
+                            var methods = importedTable.get().getMethods(methodName);
+                            if (!methods.isEmpty()) {
+                                return methods.getFirst().returnType();
+                            }
+                        }
+                    }
+                }
+
+                var implicitTable = importer.tryImplicitImport(possibleClassName);
+                if (implicitTable.isPresent()) {
+                    var methods = implicitTable.get().getMethods(methodName);
+                    if (!methods.isEmpty()) {
+                        return methods.getFirst().returnType();
+                    }
+                }
+            }
+            throw new RuntimeException("Method not found: " + methodName);
+        }
+
+        if (receiverType instanceof JmmClassType ct) {
+            String className = ct.fullyQualifiedName();
+
+            var importedTable = importer.getSymbolTableOf(className)
+                    .or(() -> importer.tryImplicitImport(className));
+
+            if (importedTable.isPresent()) {
+                var methods = importedTable.get().getMethods(methodName);
+                if (!methods.isEmpty()) {
+                    return methods.getFirst().returnType();
+                }
+                String superName = importedTable.get().getSuperFullyQualifiedName();
+                if (superName != null) {
+                    var superTable = importer.getSymbolTableOf(superName)
+                            .or(() -> importer.tryImplicitImport(superName));
+                    if (superTable.isPresent()) {
+                        var superMethods = superTable.get().getMethods(methodName);
+                        if (!superMethods.isEmpty()) {
+                            return superMethods.getFirst().returnType();
+                        }
+                    }
+                }
+            }
+            if (className.equals(table.getFullyQualifiedName()) || className.endsWith(table.getClassName())) {
+                String superName = table.getSuperFullyQualifiedName();
+                if (superName != null) {
+                    var superTable = importer.getSymbolTableOf(superName)
+                            .or(() -> importer.tryImplicitImport(superName));
+                    if (superTable.isPresent()) {
+                        var superMethods = superTable.get().getMethods(methodName);
+                        if (!superMethods.isEmpty()) {
+                            return superMethods.getFirst().returnType();
+                        }
+                    }
+                }
+            }
+        }
+
+        if (JmmKind.NEW_OBJECT.check(receiver)) {
+            String className = receiver.get("name");
+
+            Optional<String> fullyQualifiedName = table.getImportedFullyQualifiedName(className);
+
+            if (fullyQualifiedName.isPresent()) {
+                Optional<SymbolTable> importedTable = importer.getSymbolTableOf(fullyQualifiedName.get());
+                if (importedTable.isPresent()) {
+                    var methods = importedTable.get().getMethods(methodName);
+                    if (!methods.isEmpty()) {
+                        return methods.getFirst().returnType();
+                    }
+                }
+            }
+
+            Optional<SymbolTable> implicitTable = importer.tryImplicitImport(className);
+            if (implicitTable.isPresent()) {
+                var methods = implicitTable.get().getMethods(methodName);
+                if (!methods.isEmpty()) {
+                    return methods.getFirst().returnType();
+                }
+            }
+
+            var method = table.getMethods().stream()
+                    .filter(m -> m.name().equals(methodName))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Method not found: " + methodName));
+
+            return method.returnType();
+        }
+
         var method = table.getMethods().stream()
                 .filter(m -> m.name().equals(methodName))
                 .findFirst()
@@ -207,6 +351,13 @@ public class TypeUtils {
 
         return method.returnType();
 
+    }
+
+    private JmmNode unwrapParenthesis(JmmNode node) {
+        while (JmmKind.PARENTHESIS_EXPR.check(node)) {
+            node = node.getChild(0);
+        }
+        return node;
     }
 
 }
