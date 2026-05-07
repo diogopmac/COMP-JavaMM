@@ -1,9 +1,6 @@
 package pt.up.fe.comp2026.optimization;
 
-import org.specs.comp.ollir.ArrayOperand;
-import org.specs.comp.ollir.Element;
-import org.specs.comp.ollir.InstructionType;
-import org.specs.comp.ollir.Operand;
+import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
@@ -85,13 +82,13 @@ public class JmmOptimizationImpl implements JmmOptimization {
                     }
                 }
 
-                var inferenceGraph = buildInferenceGraph(method.getInstructions(), in, out);
+                var inferenceGraph = buildInferenceGraph(method.getInstructions(), in, out, def);
                 var stack = buildColoringStack(reg, inferenceGraph);
                 while (stack == null) {
                     stack = buildColoringStack(++reg, inferenceGraph);
                 }
 
-                var coloredGraph = buildColoredGraph(stack, inferenceGraph);
+                var coloredGraph = buildColoredGraph(stack, inferenceGraph, method);
 
                 var varTable = method.getVarTable();
                 for (var v : coloredGraph.keySet()) {
@@ -195,7 +192,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
         }
     }
 
-    private Map<String, Set<String>> buildInferenceGraph(List<Instruction> instructions, Map<Instruction, Set<String>> in, Map<Instruction, Set<String>> out) {
+    private Map<String, Set<String>> buildInferenceGraph(List<Instruction> instructions, Map<Instruction, Set<String>> in, Map<Instruction, Set<String>> out, Map<Instruction, Set<String>> def) {
         Set<String> variables = new HashSet<>();
         for (var inst : instructions) {
             variables.addAll(in.get(inst));
@@ -207,22 +204,19 @@ public class JmmOptimizationImpl implements JmmOptimization {
         }
 
         for (var inst : instructions) {
-            var vars = in.get(inst);
 
-            for (var v1 : vars) {
-                for (var v2 : vars) {
-                    if (!v1.equals(v2)) {
-                        graph.get(v1).add(v2);
-                    }
-                }
-            }
+            Set<String> live = new HashSet<>(out.get(inst)); // NOT IN
 
-            vars = out.get(inst);
+            Set<String> defs = def.get(inst);
 
-            for (var v1 : vars) {
-                for (var v2 : vars) {
-                    if (!v1.equals(v2)) {
-                        graph.get(v1).add(v2);
+            for (String d : defs) {
+                graph.putIfAbsent(d, new HashSet<>());
+
+                for (String l : live) {
+                    if (!d.equals(l)) {
+                        graph.get(d).add(l);
+                        graph.putIfAbsent(l, new HashSet<>());
+                        graph.get(l).add(d);
                     }
                 }
             }
@@ -263,11 +257,23 @@ public class JmmOptimizationImpl implements JmmOptimization {
         return stack;
     }
 
-    Map<String, Integer> buildColoredGraph(Deque<String> stack, Map<String, Set<String>> graph) {
+    Map<String, Integer> buildColoredGraph(Deque<String> stack, Map<String, Set<String>> graph, Method method) {
         Map<String, Integer> colorGraph = new HashMap<>();
+
+        int reg = method.isStaticMethod() ? 0 : 1;
+
+        for (var param : method.getParams()) {
+            Operand op = (Operand) param;
+            String name = op.getName();
+
+            colorGraph.put(name, reg);
+            reg++;
+        }
 
         while (!stack.isEmpty()) {
             var v = stack.pop();
+            if (colorGraph.containsKey(v)) continue;
+
             Set<Integer> used = new HashSet<>();
 
             for (var neighbour : graph.get(v)) {
@@ -276,7 +282,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 }
             }
 
-            int color = 1;
+            int color = reg;
             while (used.contains(color)) {
                 color++;
             }
