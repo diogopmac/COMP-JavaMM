@@ -1,8 +1,12 @@
 package pt.up.fe.comp;
 
-class ArrayAccessComplex {
-    public int method(int[] a, int i) {
-        a[i + 2] = 5;
-        return a[i * 2];
+import examples.Auxi;
+
+class VirtualCallImplicitThisOnSuper extends Auxi {
+
+    public int method() {
+        int a;
+        a = instanceCallIntWithArgs(0, 2);
+        return a;
     }
 }

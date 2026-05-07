@@ -23,6 +23,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
+import static pt.up.fe.comp2026.analysis.UndeclaredCall.*;
 
 
 /**
@@ -208,7 +209,11 @@ public class TypeUtils {
         var children = functionCall.getChildren();
         Importer importer = Importer.fromThisClassPath();
 
-        if (children.isEmpty() || JmmKind.THIS.check(children.getFirst())) {
+        JmmNode firstChild = children.isEmpty() ? null : children.getFirst();
+        JmmNode receiver = firstChild == null ? null : unwrapParenthesis(firstChild);
+        boolean hasReceiver = receiver != null && isReceiver(receiver, table);
+
+        if (!hasReceiver) {
             var method = table.getMethods().stream()
                     .filter(m -> m.name().equals(methodName))
                     .findFirst();
@@ -230,10 +235,6 @@ public class TypeUtils {
 
             throw new RuntimeException("Method not found: " + methodName);
         }
-
-        // The first child can be a PARENTHESIS_EXPR
-        JmmNode firstChild = children.isEmpty() ? null : children.getFirst();
-        JmmNode receiver = firstChild == null ? null : unwrapParenthesis(firstChild);
 
         JmmType receiverType;
         try {

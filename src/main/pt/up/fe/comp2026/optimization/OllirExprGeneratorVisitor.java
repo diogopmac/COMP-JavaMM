@@ -12,7 +12,10 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.AccessType;
 import pt.up.fe.comp2026.ast.TypeUtils;
 
+import java.util.List;
 import java.util.stream.Collectors;
+
+import static pt.up.fe.comp2026.analysis.UndeclaredCall.*;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
 
@@ -150,17 +153,28 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         StringBuilder computation = new StringBuilder();
 
-        if (children.isEmpty()) {
+        JmmNode firstChild = children.isEmpty() ? null : children.getFirst();
+        JmmNode firstReceiver = firstChild == null ? null : unwrapParenthesis(firstChild);
+
+        boolean hasReceiver = firstReceiver != null && isReceiver(firstReceiver, table);
+
+        if (!hasReceiver) {
+            String argsCodes = null;
+            if (!children.isEmpty()) {
+                var args = children.subList(0, children.size());
+                argsCodes = args.stream().map(arg -> {
+                    var r = visit(arg);
+                    computation.append(r.getComputation());
+                    return r.getCode();
+                }).collect(Collectors.joining(", "));
+            }
+
             if (returnType == JmmPrimitiveType.VOID) {
-                computation.append("invokevirtual(this.").append(table.getClassName())
-                        .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"")
-                        .append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+                getThisCodes(methodName, returnOllirType, computation, argsCodes);
                 return new OllirExprResult("", computation);
             }
             computation.append(temp).append(SPACE).append(ASSIGN).append(returnOllirType).append(SPACE);
-            computation.append("invokevirtual(this.").append(table.getClassName())
-                    .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"")
-                    .append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+            getThisCodes(methodName, returnOllirType, computation, argsCodes);
             return new OllirExprResult(temp, computation);
         }
 
@@ -243,6 +257,13 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
 
         return new OllirExprResult(temp, computation);
+    }
+
+    private void getThisCodes(String methodName, String returnOllirType, StringBuilder computation, String argsCodes) {
+        computation.append("invokevirtual(this.").append(table.getClassName())
+                .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"");
+        if (argsCodes != null && !argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
+        computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
     }
 
     private OllirExprResult visitEmptyArray(JmmNode node, Void unused) {
