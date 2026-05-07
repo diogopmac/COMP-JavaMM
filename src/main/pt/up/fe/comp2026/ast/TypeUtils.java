@@ -286,6 +286,30 @@ public class TypeUtils {
                 if (!methods.isEmpty()) {
                     return methods.getFirst().returnType();
                 }
+                String superName = importedTable.get().getSuperFullyQualifiedName();
+                if (superName != null) {
+                    var superTable = importer.getSymbolTableOf(superName)
+                            .or(() -> importer.tryImplicitImport(superName));
+                    if (superTable.isPresent()) {
+                        var superMethods = superTable.get().getMethods(methodName);
+                        if (!superMethods.isEmpty()) {
+                            return superMethods.getFirst().returnType();
+                        }
+                    }
+                }
+            }
+            if (className.equals(table.getFullyQualifiedName()) || className.endsWith(table.getClassName())) {
+                String superName = table.getSuperFullyQualifiedName();
+                if (superName != null) {
+                    var superTable = importer.getSymbolTableOf(superName)
+                            .or(() -> importer.tryImplicitImport(superName));
+                    if (superTable.isPresent()) {
+                        var superMethods = superTable.get().getMethods(methodName);
+                        if (!superMethods.isEmpty()) {
+                            return superMethods.getFirst().returnType();
+                        }
+                    }
+                }
             }
         }
 
