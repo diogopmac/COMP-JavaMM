@@ -1,15 +1,10 @@
 package pt.up.fe.comp2026.optimization;
 
-import org.specs.comp.ollir.Ollir;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
-import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
-import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
-import pt.up.fe.comp.jmm.ast.AJmmNode;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
-import pt.up.fe.comp2026.ast.AccessType;
 import pt.up.fe.comp2026.ast.TypeUtils;
 
 import java.util.List;
@@ -80,15 +75,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         var computation = new StringBuilder();
 
-        String argsCodes = null;
-        if (!children.isEmpty()) {
-            var args = children.subList(0, children.size());
-            argsCodes = args.stream().map(arg -> {
-                var r = visit(arg);
-                computation.append(r.getComputation());
-                return r.getCode();
-            }).collect(Collectors.joining(", "));
-        }
+        String argsCodes = extractArgumentsObject(children, computation);
 
         computation.append(temp).append(" := ").append(ollirType)
                 .append(" new(").append(objectName).append(")").append(ollirType).append(";\n");
@@ -98,8 +85,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         else computation.append(", \"<init>\"");
 
         computation.append(").V;\n");
-
-        System.out.println(computation);
 
         return new OllirExprResult(temp, computation);
     }
@@ -179,15 +164,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         boolean hasReceiver = firstReceiver != null && isReceiver(firstReceiver, table);
 
         if (!hasReceiver) {
-            String argsCodes = null;
-            if (!children.isEmpty()) {
-                var args = children.subList(0, children.size());
-                argsCodes = args.stream().map(arg -> {
-                    var r = visit(arg);
-                    computation.append(r.getComputation());
-                    return r.getCode();
-                }).collect(Collectors.joining(", "));
-            }
+            String argsCodes = extractArgumentsObject(children, computation);
 
             if (returnType == JmmPrimitiveType.VOID) {
                 getThisCodes(methodName, returnOllirType, computation, argsCodes);
@@ -279,13 +256,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
 
         return new OllirExprResult(temp, computation);
-    }
-
-    private void getThisCodes(String methodName, String returnOllirType, StringBuilder computation, String argsCodes) {
-        computation.append("invokevirtual(this.").append(table.getClassName())
-                .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"");
-        if (argsCodes != null && !argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
-        computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
     }
 
     private OllirExprResult visitEmptyArray(JmmNode node, Void unused) {
@@ -556,6 +526,26 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String ollirType = ollirTypes.toOllirType(type);
 
         return new OllirExprResult(id + ollirType);
+    }
+
+    private void getThisCodes(String methodName, String returnOllirType, StringBuilder computation, String argsCodes) {
+        computation.append("invokevirtual(this.").append(table.getClassName())
+                .append(COMMA).append(SPACE).append("\"").append(methodName).append("\"");
+        if (argsCodes != null && !argsCodes.isEmpty()) computation.append(COMMA).append(SPACE).append(argsCodes);
+        computation.append(R_PARENTHESIS).append(returnOllirType).append(END_STMT);
+    }
+
+    private String extractArgumentsObject(List<JmmNode> children, StringBuilder computation) {
+        String argsCodes = null;
+        if (!children.isEmpty()) {
+            var args = children.subList(0, children.size());
+            argsCodes = args.stream().map(arg -> {
+                var r = visit(arg);
+                computation.append(r.getComputation());
+                return r.getCode();
+            }).collect(Collectors.joining(", "));
+        }
+        return argsCodes;
     }
 
 }
