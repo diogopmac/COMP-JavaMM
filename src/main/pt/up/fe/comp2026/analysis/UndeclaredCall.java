@@ -81,18 +81,25 @@ public class UndeclaredCall extends AnalysisVisitor {
         return null;
     }
 
-    private JmmNode unwrapParenthesis(JmmNode node) {
+    public static JmmNode unwrapParenthesis(JmmNode node) {
         while (JmmKind.PARENTHESIS_EXPR.check(node)) {
             node = node.getChild(0);
         }
         return node;
     }
 
-    private boolean isReceiver(JmmNode node, SymbolTable table) {
+    public static boolean isReceiver(JmmNode node, SymbolTable table) {
         // Both THIS and FUNCTION_CALL are receivers by default
         if (JmmKind.THIS.check(node)) return true;
-        if (JmmKind.FUNCTION_CALL.check(node)) return true;
         if (JmmKind.NEW_OBJECT.check(node)) return true;
+        if (JmmKind.FUNCTION_CALL.check(node)) {
+            try {
+                JmmType returnType = TypeUtils.with(table).getExprType(node);
+                return !(returnType instanceof JmmArrayType || returnType instanceof JmmPrimitiveType);
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
 
         // In case of VAR_REF_EXPR, it depends on the Type:
         // It can only be a receiver if it is a class, primitive are always arguments.

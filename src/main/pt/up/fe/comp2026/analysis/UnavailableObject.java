@@ -66,13 +66,10 @@ public class UnavailableObject extends AnalysisVisitor{
                 .toList();
 
         List<MethodSymbol> candidateMethods = table.getMethods(calledName);
-        if (candidateMethods.isEmpty()) {
-            if (!argTypes.isEmpty()) {
-                addReport(newError(call, String.format("NULL Constructor '%s' does not take arguments.", calledName)));
-                return false;
-            }
-            return true;
-        }
+
+        // In implicit objects, if the constructor has no methods, we can assume java.Lang methods.
+        if (candidateMethods.isEmpty()) return true;
+
         for (MethodSymbol method : candidateMethods) {
             if (matches(method, argTypes)) return true;
         }
@@ -89,10 +86,6 @@ public class UnavailableObject extends AnalysisVisitor{
         List<Symbol> fields = impTable.getFields();
 
         if (fields.isEmpty()) {
-            if (!argTypes.isEmpty()) {
-                addReport(newError(call, String.format("Constructor '%s' does not take arguments.", calledName)));
-                return false;
-            }
             return true;
         }
 
