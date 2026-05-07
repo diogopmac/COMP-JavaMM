@@ -1,12 +1,15 @@
 package pt.up.fe.comp;
 
-import examples.Auxi;
+import util.io;
 
-class VirtualCallImplicitThisOnSuper extends Auxi {
 
-    public int method() {
-        int a;
-        a = instanceCallIntWithArgs(0, 2);
-        return a;
+class LocalStaticMethodCallVoid {
+
+    public static void printNumber(int i) {
+        io.print(i);
+    }
+
+    public void method() {
+        LocalStaticMethodCallVoid.printNumber(1);
     }
 }

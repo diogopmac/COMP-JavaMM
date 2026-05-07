@@ -13,6 +13,7 @@ import pt.up.fe.comp2026.ast.AccessType;
 import pt.up.fe.comp2026.ast.TypeUtils;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2026.analysis.UndeclaredCall.*;
@@ -179,9 +180,11 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         }
 
         var receiverNode = children.getFirst();
-        boolean imported = receiverNode.getKind().equals(VAR_REF_EXPR)
-                && table.getImports().stream()
-                .anyMatch(imp -> imp.endsWith("." + receiverNode.get("name")) || imp.equals(receiverNode.get("name")));
+        boolean imported = receiverNode.getKind().equals(VAR_REF_EXPR) && (
+                Objects.equals(receiverNode.get("name"), table.getClassName()) ||
+                table.getImports().stream()
+                        .anyMatch(imp -> imp.endsWith("." + receiverNode.get("name")) || imp.equals(receiverNode.get("name")))
+        );
 
         if (imported) {
             String receiverName = ollirTypes.sanitizeId(receiverNode.get("name"));
