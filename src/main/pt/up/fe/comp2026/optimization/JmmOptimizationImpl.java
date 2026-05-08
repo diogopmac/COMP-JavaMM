@@ -28,6 +28,23 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult transformAst(JmmSemanticsResult semanticsResult) {
+        if (!semanticsResult.config().getOrDefault("optimize", "false").equals("true")) {
+            return semanticsResult;
+        }
+
+        boolean changed;
+        do {
+            changed = false;
+
+            var prop = new ConstantPropagationVisitor();
+            prop.visit(semanticsResult.getRootNode());
+            changed |= prop.changed;
+
+            var fold = new ConstantFoldingVisitor();
+            fold.visit(semanticsResult.getRootNode());
+            changed |= fold.changed;
+
+        } while (changed);
 
         //TODO: Do your AST-based optimizations here
         return semanticsResult;
