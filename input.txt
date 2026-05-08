@@ -1,9 +1,19 @@
 package pt.up.fe.comp;
 
-class InstantiateJavaLangWithArgs {
-    String method(String original) {
-        String s;
-        s = new String(original);
-        return s;
+class PropWithIf {
+    public int foo(int b) {
+        int a;
+        int i;
+        int res;
+        a = 3;
+        i = 0;
+        if (i < b) {
+            i = i + 1;
+        } else {
+
+        }
+        res = i * a;
+        res = res + a;
+        return res;
     }
 }
