@@ -18,6 +18,13 @@ public class UndeclaredVariable extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         var signature = TypeUtils.with(table).getMethodDeclSignature(method);
+
+        for (var param : signature.parameters()) {
+            if (param.equals(TypeUtils.voidType())) {
+                addReport(newError(method, "Method signature has one or more variables of Type VOID"));
+            }
+        }
+
         currentMethod = table.getMethod(signature).orElseThrow();
         return null;
     }
