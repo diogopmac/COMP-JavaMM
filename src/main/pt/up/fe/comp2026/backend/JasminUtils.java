@@ -42,8 +42,16 @@ public class JasminUtils {
 
 
     public String getTypePrefix(Type type) {
-        System.out.println("[TODO] JasminUtils.getTypePrefix(): Assumes it is always int, needs to be expanded");
-        return "i";
+        if (type instanceof BuiltinType builtinType) {
+            return switch (builtinType.getKind()) {
+                case INT32, BOOLEAN -> "i";
+                case VOID -> "";
+                default ->
+                        throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
+            };
+        }
+
+        throw new RuntimeException("Not implemented for element type '" + type + "'");
     }
 
     public String getTypeDescriptor(Type type) {
@@ -51,6 +59,8 @@ public class JasminUtils {
         if (type instanceof BuiltinType builtinType) {
             return switch (builtinType.getKind()) {
                 case INT32 -> "I";
+                case BOOLEAN -> "Z";
+                case VOID -> "V";
                 default ->
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };

@@ -64,13 +64,13 @@ public class Launcher {
         // Print OLLIR code
         System.out.println(ollirResult.getOllirCode());
 
-//        // Code generation stage
-//        JasminBackendImpl jasminGen = new JasminBackendImpl();
-//        JasminResult jasminResult = jasminGen.toJasmin(ollirResult);
-//        jasminResult.throwIfErrors();
-//
-//        // Print Jasmin code
-//        System.out.println(jasminResult.getJasminCode());
+        // Code generation stage
+        JasminBackendImpl jasminGen = new JasminBackendImpl();
+        JasminResult jasminResult = jasminGen.toJasmin(ollirResult);
+        jasminResult.throwIfErrors();
+
+        // Print Jasmin code
+        System.out.println(jasminResult.getJasminCode());
     }
 
 }
