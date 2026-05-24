@@ -60,6 +60,8 @@ public class JasminGenerator {
         generators.put(Method.class, this::generateMethod);
         generators.put(AssignInstruction.class, this::generateAssign);
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
+        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
+        generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(LiteralElement.class, this::generateLiteral);
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
@@ -165,6 +167,9 @@ public class JasminGenerator {
 
         var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
+            for (var label : method.getLabels(inst)) {
+                bodyCode.append(label).append(":").append(NL);
+            }
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
@@ -216,6 +221,19 @@ public class JasminGenerator {
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
+    }
+
+    private String generateSingleOpCond(SingleOpCondInstruction singleOpCond) {
+        var code = new StringBuilder();
+
+        code.append(apply(singleOpCond.getCondition().getSingleOperand()));
+        code.append("ifne ").append(singleOpCond.getLabel()).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateGoto(GotoInstruction goTo) {
+        return "goto " + goTo.getLabel() + NL;
     }
 
     private String generateLiteral(LiteralElement literal) {
