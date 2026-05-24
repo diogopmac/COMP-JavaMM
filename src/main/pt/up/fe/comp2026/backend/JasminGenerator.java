@@ -28,6 +28,7 @@ public class JasminGenerator {
 
     private static final String NL = "\n";
     private static final String TAB = "   ";
+    private static final String SPACE = " ";
 
     private final OllirResult ollirResult;
 
@@ -98,7 +99,7 @@ public class JasminGenerator {
 
         // generate class name
         var nameWithPackage = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
-        code.append(".class ").append(nameWithPackage).append(NL).append(NL);
+        code.append(".class public ").append(nameWithPackage).append(NL).append(NL);
 
         // TODO: When you support 'extends', this must be updated
         var fullSuperClass =  "java/lang/Object";
@@ -218,7 +219,13 @@ public class JasminGenerator {
     }
 
     private String generateLiteral(LiteralElement literal) {
-        return "ldc " + literal.getLiteral() + NL;
+        int value = Integer.parseInt(literal.getLiteral());
+
+        if (value >= 0 && value <= 5) {
+            return "iconst_" + value + NL;
+        } else {
+            return "ldc " + value + NL;
+        }
     }
 
     private String generateOperand(Operand operand) {
@@ -242,13 +249,41 @@ public class JasminGenerator {
 
         // apply operation
         var op = switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> "add";
-            case MUL -> "mul";
+            case ADD -> typePrefix + "add";
+            case MUL -> typePrefix + "mul";
+            case SUB -> typePrefix + "sub";
+            case DIV -> typePrefix + "div";
+            case LTH, GTH, LTE, GTE, EQ, NEQ -> generateComparison(binaryOp);
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(typePrefix + op).append(NL);
+        code.append(op).append(NL);
 
+        return code.toString();
+    }
+
+    private String generateComparison(BinaryOpInstruction binaryOp) {
+        var code = new StringBuilder();
+
+        String trueLabel = utils.nextTemp("if_true");
+        String endLabel = utils.nextTemp("if_exit");
+
+        var op = switch (binaryOp.getOperation().getOpType()) {
+            case LTH -> "if_icmplt";
+            case GTH -> "if_icmpgt";
+            case LTE -> "if_icmple";
+            case GTE -> "if_icmpge";
+            case EQ -> "if_icmpeq";
+            case NEQ -> "if_icmpne";
+            default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        };
+
+        code.append(op).append(SPACE).append(trueLabel).append(NL);
+        code.append("iconst_0").append(NL);
+        code.append("goto ").append(endLabel).append(NL);
+        code.append(trueLabel).append(":").append(NL);
+        code.append("iconst_1").append(NL);
+        code.append(endLabel).append(":").append(NL);
         return code.toString();
     }
 
