@@ -62,6 +62,7 @@ public class JasminGenerator {
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
         generators.put(GotoInstruction.class, this::generateGoto);
+        generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(LiteralElement.class, this::generateLiteral);
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
@@ -108,6 +109,11 @@ public class JasminGenerator {
         var fullSuperClass =  "java/lang/Object";
 
         code.append(".super ").append(fullSuperClass).append(NL);
+
+        for (var field : ollirResult.getOllirClass().getFields()) {
+            code.append(".field public ").append(field.getFieldName()).append(SPACE);
+            code.append(types.getTypeDescriptor(field.getFieldType())).append(NL);
+        }
 
         // generate a single constructor method
         var defaultConstructor = """
@@ -237,6 +243,21 @@ public class JasminGenerator {
         return "goto " + goTo.getLabel() + NL;
     }
 
+    private String generateGetField(GetFieldInstruction getField) {
+        var code = new StringBuilder();
+
+        code.append(apply(getField.getObject()));
+
+        var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        var fieldName = getField.getField().getName();
+        var fieldDescriptor = types.getTypeDescriptor(getField.getFieldType());
+
+        code.append("getfield ").append(className).append("/").append(fieldName)
+                .append(SPACE).append(fieldDescriptor).append(NL);
+
+        return code.toString();
+    }
+
     private String generateLiteral(LiteralElement literal) {
         int value = Integer.parseInt(literal.getLiteral());
 
@@ -248,6 +269,9 @@ public class JasminGenerator {
     }
 
     private String generateOperand(Operand operand) {
+        if (operand.getName().equals("this")) {
+            return "aload_0" + NL;
+        }
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
 
