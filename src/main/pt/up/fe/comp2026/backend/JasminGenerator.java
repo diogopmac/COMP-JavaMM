@@ -65,6 +65,7 @@ public class JasminGenerator {
         generators.put(LiteralElement.class, this::generateLiteral);
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
     }
 
@@ -302,6 +303,16 @@ public class JasminGenerator {
         code.append(trueLabel).append(":").append(NL);
         code.append("iconst_1").append(NL);
         code.append(endLabel).append(":").append(NL);
+        return code.toString();
+    }
+
+    private String generateUnaryOp(UnaryOpInstruction unaryOp) {
+        var code = new StringBuilder();
+
+        code.append(apply(unaryOp.getOperand()));
+        code.append("iconst_1").append(NL);
+        code.append("ixor").append(NL);
+
         return code.toString();
     }
 
