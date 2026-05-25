@@ -1,0 +1,14 @@
+package cp1.core.semantics.methods;
+
+class DuplicateSignatureClass {
+    int intField;
+    boolean boolField;
+
+    public boolean method2(int intParam1, boolean boolParam1) {
+        return boolParam1;
+    }
+
+    public boolean method2(int intParam1, boolean boolParam1) {
+        return boolParam1;
+    }
+}

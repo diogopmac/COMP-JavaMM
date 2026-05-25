@@ -1,6 +1,7 @@
 package pt.up.fe.comp2026.symboltable;
 
 import pt.up.fe.comp.jmm.analysis.table.MethodSymbol;
+import pt.up.fe.comp.jmm.analysis.table.Signature;
 import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.Visibility;
 import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
@@ -98,20 +99,36 @@ public class JmmSymbolTableBuilder {
     }
 
     private List<MethodSymbol> buildMethods(JmmNode classDecl) {
+        LinkedHashMap<MethodSymbol, String> methods = new LinkedHashMap<>();
 
-        return classDecl.getChildren(METHOD_DECL).stream()
-                .map(this::buildMethod)
-                .toList();
+        for (JmmNode method : classDecl.getChildren(METHOD_DECL)) {
+            String methodName = method.get("name");
+            MethodSymbol methodSymbol = buildMethod(method);
+            if (methods.containsKey(methodSymbol)) {
+                reports.add(newError(classDecl, "Method '" + methodName + "' is already defined in this compilation unit"));
+            }
+            else methods.put(methodSymbol, methodName);
+        }
 
+        return new ArrayList<>(methods.keySet());
     }
 
     private List<Symbol> buildFields(JmmNode classDecl) {
-        return classDecl.getChildren(VAR_DECL).stream()
-                .map(varDecl -> new Symbol(
-                        // Objects' names should be Fully Qualified.
+        LinkedHashMap<String, Symbol> fields = new LinkedHashMap<>();
+
+        for (var varDecl : classDecl.getChildren(VAR_DECL)) {
+            var name = varDecl.get("name");
+            if (fields.containsKey(name)) {
+                reports.add(newError(classDecl, "Duplicate field '" + name + "'"));
+            }
+            else {
+                fields.put(name, new Symbol(
                         normaliseType(TypeUtils.convertType(varDecl.getChildren(TYPE).getFirst())),
-                        varDecl.get(JmmAttributes.VAR_DECL.NAME)))
-                .toList();
+                        name));
+                }
+            }
+
+        return new ArrayList<>(fields.values());
     }
 
     private MethodSymbol buildMethod(JmmNode method) {
@@ -153,6 +170,7 @@ public class JmmSymbolTableBuilder {
 
 
         var isStatic = method.getBoolean(JmmAttributes.METHOD_DECL.IS_STATIC, false);
+
         return new MethodSymbol(methodName, returnType, params, locals, isStatic, visibility);
     }
 

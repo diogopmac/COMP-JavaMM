@@ -1,0 +1,16 @@
+package cp1.core.semantics.methods;
+
+class DuplicateFieldsClass {
+    int intField;
+    boolean boolField;
+
+    int intField = 1;
+
+    public int method1() {
+        return 0;
+    }
+
+    public boolean method2(int intParam1, boolean boolParam1) {
+        return boolParam1;
+    }
+}
