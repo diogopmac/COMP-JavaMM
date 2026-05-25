@@ -1,0 +1,10 @@
+package cp1.core.semantics.methods;
+
+class MethodWithVoidParam {
+
+    public void method(int array, int size, void flag) {
+
+    }
+
+
+}
