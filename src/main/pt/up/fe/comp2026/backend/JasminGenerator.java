@@ -336,11 +336,6 @@ public class JasminGenerator {
 
         var code = new StringBuilder();
 
-        // load values on the left and on the right
-        code.append(apply(binaryOp.getLeftOperand()));
-        code.append(apply(binaryOp.getRightOperand()));
-
-
         var typePrefix = types.getTypePrefix(binaryOp.getOperation().getTypeInfo());
 
         // apply operation
@@ -354,21 +349,28 @@ public class JasminGenerator {
         };
 
         if (op != null) {
+            // load values on the left and on the right
+            code.append(apply(binaryOp.getLeftOperand()));
+            code.append(apply(binaryOp.getRightOperand()));
+
             code.append(typePrefix).append(op).append(NL);
         } else {
-            code.append(generateComparison(binaryOp));
+            code.append(generateComparison(binaryOp,binaryOp.getLeftOperand(),binaryOp.getRightOperand()));
         }
 
         return code.toString();
     }
 
-    private String generateComparison(BinaryOpInstruction binaryOp) {
+    private String generateComparison(BinaryOpInstruction binaryOp, Element left, Element right) {
         var code = new StringBuilder();
 
         String trueLabel = utils.nextTemp("if__true");
         String endLabel = utils.nextTemp("if__exit");
 
-        var op = switch (binaryOp.getOperation().getOpType()) {
+        boolean rightIsZero = right instanceof LiteralElement lit && lit.getLiteral().equals("0");
+        boolean leftIsZero = left instanceof LiteralElement lit && lit.getLiteral().equals("0");
+
+        var twoOp = switch (binaryOp.getOperation().getOpType()) {
             case LTH -> "if_icmplt";
             case GTH -> "if_icmpgt";
             case LTE -> "if_icmple";
@@ -378,7 +380,39 @@ public class JasminGenerator {
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(op).append(SPACE).append(trueLabel).append(NL);
+        var singleOp = switch (binaryOp.getOperation().getOpType()) {
+            case LTH -> "iflt";
+            case GTH -> "ifgt";
+            case LTE -> "ifle";
+            case GTE -> "ifge";
+            case EQ  -> "ifeq";
+            case NEQ -> "ifne";
+            default  -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        };
+
+        // Flipped: when left is zero, 0 < x becomes x > 0
+        var flippedOp = switch (binaryOp.getOperation().getOpType()) {
+            case LTH -> "ifgt";
+            case GTH -> "iflt";
+            case LTE -> "ifge";
+            case GTE -> "ifle";
+            case EQ  -> "ifeq";
+            case NEQ -> "ifne";
+            default  -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        };
+
+        if (rightIsZero) {
+            code.append(apply(left));
+            code.append(singleOp);
+        } else if (leftIsZero) {
+            code.append(apply(right));
+            code.append(flippedOp);
+        } else {
+            code.append(apply(left));
+            code.append(apply(right));
+            code.append(twoOp);
+        }
+        code.append(SPACE).append(trueLabel).append(NL);
         code.append("iconst_0").append(NL);
         code.append("goto ").append(endLabel).append(NL);
         code.append(trueLabel).append(":").append(NL);
