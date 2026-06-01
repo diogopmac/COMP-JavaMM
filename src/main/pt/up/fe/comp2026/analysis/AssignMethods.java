@@ -23,8 +23,19 @@ public class AssignMethods extends AnalysisVisitor {
         var typeUtils = TypeUtils.with(table);
         var leftType = typeUtils.getVarType(assignStmt.get("var"), assignStmt);
 
-        if (assignStmt.getChildren().size() > 1 && leftType.isArray()) {
-            leftType = leftType.asArray().itemType();
+        if (assignStmt.getChildren().size() > 1) {
+
+            int dimensionsAccessed =
+                    assignStmt.getChildren().size() - 1;
+
+            for (int i = 0; i < dimensionsAccessed; i++) {
+
+                if (!leftType.isArray()) {
+                    break;
+                }
+
+                leftType = leftType.asArray().itemType();
+            }
         }
 
         var rightType = typeUtils.getExprType(rightExpr);

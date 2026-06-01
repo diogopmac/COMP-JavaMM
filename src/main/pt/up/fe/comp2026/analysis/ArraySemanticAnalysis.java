@@ -17,11 +17,39 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
         addVisit(JmmKind.LENGTH, this::visitLength);
         addVisit(JmmKind.BINARY_OP, this::visitBinaryOp);
         addVisit(JmmKind.NEW_ARRAY, this::visitNewArray);
-        addVisit(JmmKind.NEW_EMPTY_ARRAY_INVALID, this::visitArrayAccess);
+        addVisit(JmmKind.NEW_EMPTY_ARRAY_INVALID, this::visitNewEmptyArrayInvalid);
+        addVisit(JmmKind.NEW_EMPTY_ARRAY, this::visitNewEmptyArray);
     }
 
     private Void visitNewEmptyArrayInvalid(JmmNode node, SymbolTable table) {
         addReport(newError(node, "Array must have at least the first dimension specified."));
+        return null;
+    }
+
+    private Void visitNewEmptyArray(JmmNode node, SymbolTable table) {
+
+        var typeUtils = TypeUtils.with(table);
+
+        for (var sizeExpr : node.getChildren()) {
+
+            try {
+
+                var sizeType = typeUtils.getExprType(sizeExpr);
+
+                if (!sizeType.equals(JmmPrimitiveType.INT)) {
+
+                    addReport(newError(
+                            sizeExpr,
+                            String.format(
+                                    "Array size must be int, but found '%s'.",
+                                    sizeType
+                            )
+                    ));
+                }
+
+            } catch (Exception ignored) {}
+        }
+
         return null;
     }
 
@@ -135,7 +163,32 @@ public class ArraySemanticAnalysis extends AnalysisVisitor {
 
         try {
             var valueType = typeUtils.getExprType(valueExpr);
-            var elementType = varType.asArray().itemType();
+            JmmType elementType = varType;
+
+            JmmType currentType = varType;
+
+            for (var indexExpr : indexExprs) {
+
+                if (!currentType.isArray()) {
+
+                    addReport(newError(indexExpr,
+                            "Too many dimensions accessed for array."));
+                    return;
+                }
+
+                currentType = currentType.asArray().itemType();
+            }
+
+            for (int i = 0; i < indexExprs.size(); i++) {
+
+                if (!elementType.isArray()) {
+                    addReport(newError(assignStmt,
+                            "Too many array dimensions accessed."));
+                    return;
+                }
+
+                elementType = elementType.asArray().itemType();
+            }
             if (!valueType.equals(elementType)) {
                 addReport(newError(valueExpr, String.format(
                         "Cannot store '%s' in array of '%s'.", valueType.toString(), elementType.toString()
