@@ -6,6 +6,7 @@ import org.specs.comp.ollir.tree.TreeNode;
 import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.BuiltinKind;
 import org.specs.comp.ollir.type.BuiltinType;
+import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp2026.optimization.OptUtils;
@@ -16,6 +17,7 @@ import pt.up.fe.specs.util.utilities.StringLines;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -59,6 +61,7 @@ public class JasminGenerator {
         generators.put(ClassUnit.class, this::generateClassUnit);
         generators.put(Method.class, this::generateMethod);
         generators.put(AssignInstruction.class, this::generateAssign);
+        generators.put(CallInstruction.class, this::generateFunctionCall);
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
         generators.put(OpCondInstruction.class, this::generateOpCond);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
@@ -247,6 +250,37 @@ public class JasminGenerator {
         } finally {
             isInsideAssignment = false;
         }
+    }
+
+
+    private String generateFunctionCall(CallInstruction call) {
+        var code = new StringBuilder();
+        var invocationKind = call.getInvocationKind();
+
+        boolean virtual = Objects.equals(invocationKind, "InvokeVirtual");
+
+        var caller = (Operand) call.getCaller();
+        var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
+        var methodName = ((LiteralElement) call.getMethodName()).getLiteral().replace("\"", "");
+        var returnStmt = types.getTypeDescriptor(call.getReturnType());
+
+        if (virtual) code.append(apply(call.getCaller()));
+
+        for (var arg : call.getArguments()) code.append(apply(arg));
+
+        var args = call.getArguments().stream()
+                .map(arg -> types.getTypeDescriptor(arg.getType()))
+                .collect(Collectors.joining());
+
+        if (virtual) code.append("invokevirtual ");
+        else code.append("invokestatic ");
+
+        code.append(callerType).append("/")
+                .append(methodName).append("(")
+                .append(args).append(")")
+                .append(returnStmt).append(NL);
+
+        return code.toString();
     }
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
