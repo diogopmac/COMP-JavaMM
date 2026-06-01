@@ -1,13 +1,19 @@
 package pt.up.fe.comp;
 
-import examples.Auxi;
+class LocalCallGetField {
+    int field;
 
-class ImportedClassesSimpleCallFromNewInstance {
+    public int callee() {
+        return field;
+    }
 
     public int method() {
-        int a;
-        a = (new Auxi()).instanceCallInt();
-        return a;
+
+        int i;
+        i = this.callee();
+        return i;
     }
+
+
 }
 
