@@ -67,6 +67,7 @@ public class Launcher {
         // Code generation stage
         JasminBackendImpl jasminGen = new JasminBackendImpl();
         JasminResult jasminResult = jasminGen.toJasmin(ollirResult);
+        jasminResult.compile();
         jasminResult.throwIfErrors();
 
         // Print Jasmin code

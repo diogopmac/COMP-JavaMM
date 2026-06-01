@@ -126,6 +126,9 @@ public class UndeclaredCall extends AnalysisVisitor {
                 if (matches(method, argTypes)) {
                     return;
                 }
+                if (searchClass(method.parameters().stream().map(Symbol::type).toList(), argTypes, table)) {
+                    return;
+                }
             }
             args_mismatch = true;
         }
@@ -184,6 +187,10 @@ public class UndeclaredCall extends AnalysisVisitor {
 
             String expectedName = expectedClass.fullyQualifiedName();
             String actualName = ((JmmClassType) actual).fullyQualifiedName();
+
+            String expectedSimple = expectedName.contains(".") ? expectedName.substring(expectedName.lastIndexOf('.') + 1) : expectedName;
+            String actualSimple = actualName.contains(".") ? actualName.substring(actualName.lastIndexOf('.') + 1) : actualName;
+            if (expectedSimple.equals(actualSimple)) continue;
 
             if ("Object".equals(expectedName) || expectedName.endsWith(".Object")) return true;
 

@@ -1,9 +1,18 @@
 package pt.up.fe.comp;
 
-class AndLessThanNot {
+class LocalCallExprStmtVoidStoreField {
+    int field;
 
-    public boolean method(boolean a, int b, int c, boolean d, boolean e) {
-        return a && b < c && (!d && e);
+    public void callee(int x) {
+        field = x;
     }
+
+    public void method() {
+        this.callee(1);
+    }
+
+
 }
+
+
 

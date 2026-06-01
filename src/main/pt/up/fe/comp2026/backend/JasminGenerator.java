@@ -6,6 +6,7 @@ import org.specs.comp.ollir.tree.TreeNode;
 import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.BuiltinKind;
 import org.specs.comp.ollir.type.BuiltinType;
+import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp2026.optimization.OptUtils;
@@ -16,6 +17,7 @@ import pt.up.fe.specs.util.utilities.StringLines;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -59,6 +61,10 @@ public class JasminGenerator {
         generators.put(ClassUnit.class, this::generateClassUnit);
         generators.put(Method.class, this::generateMethod);
         generators.put(AssignInstruction.class, this::generateAssign);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
+        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
+        generators.put(NewInstruction.class, this::generateNewInstruction);
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
         generators.put(OpCondInstruction.class, this::generateOpCond);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
@@ -114,7 +120,7 @@ public class JasminGenerator {
         code.append(".super ").append(fullSuperClass).append(NL);
 
         for (var field : ollirResult.getOllirClass().getFields()) {
-            code.append(".field public ").append(field.getFieldName()).append(SPACE);
+            code.append(".field public ").append(types.sanitizeId(field.getFieldName())).append(SPACE);
             code.append(types.getTypeDescriptor(field.getFieldType())).append(NL);
         }
 
@@ -249,6 +255,83 @@ public class JasminGenerator {
         }
     }
 
+    private String generateInvokeVirtual(InvokeVirtualInstruction call){
+        var code = new StringBuilder();
+
+        var caller = (Operand) call.getCaller();
+        var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
+        var methodName = ((LiteralElement) call.getMethodName()).getLiteral().replace("\"", "");
+        var returnStmt = types.getTypeDescriptor(call.getReturnType());
+
+        code.append(apply(call.getCaller()));
+
+        for (var arg : call.getArguments()) code.append(apply(arg));
+
+        var args = call.getArguments().stream()
+                .map(arg -> types.getTypeDescriptor(arg.getType()))
+                .collect(Collectors.joining());
+
+        code.append("invokevirtual ")
+                .append(callerType).append("/")
+                .append(methodName).append("(")
+                .append(args).append(")")
+                .append(returnStmt).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateInvokeStatic(InvokeStaticInstruction call){
+        var code = new StringBuilder();
+
+        var caller = (Operand) call.getCaller();
+        var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
+        var methodName = ((LiteralElement) call.getMethodName()).getLiteral().replace("\"", "");
+        var returnStmt = types.getTypeDescriptor(call.getReturnType());
+
+        for (var arg : call.getArguments()) code.append(apply(arg));
+
+        var args = call.getArguments().stream()
+                .map(arg -> types.getTypeDescriptor(arg.getType()))
+                .collect(Collectors.joining());
+
+        code.append("invokestatic ")
+                .append(callerType).append("/")
+                .append(methodName).append("(")
+                .append(args).append(")")
+                .append(returnStmt).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateInvokeSpecial(InvokeSpecialInstruction call){
+        var code = new StringBuilder();
+        var caller = (Operand) call.getCaller();
+        var callerType = caller.getName().equals("this")
+                ? types.getFullClassName(ollirResult.getOllirClass().getSuperClass())
+                : types.getFullClassName(((ClassType) caller.getType()).getName());
+
+        code.append(apply(call.getCaller()));
+
+        var args = call.getArguments().stream()
+                .map(arg -> types.getTypeDescriptor(arg.getType()))
+                .collect(Collectors.joining());
+
+        code.append("invokespecial ").append(callerType).append("/<init>(")
+                .append(args).append(")V").append(NL);
+
+        return code.toString();
+    }
+
+    private String generateNewInstruction(NewInstruction call) {
+        var code = new StringBuilder();
+        var caller = (Operand) call.getCaller();
+        var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
+
+        code.append("new ").append(callerType).append(NL);
+        code.append("dup").append(NL);
+        return code.toString();
+    }
+
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
     }
@@ -282,7 +365,7 @@ public class JasminGenerator {
         code.append(apply(getField.getObject()));
 
         var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
-        var fieldName = getField.getField().getName();
+        var fieldName = types.sanitizeId(getField.getField().getName());
         var fieldDescriptor = types.getTypeDescriptor(getField.getFieldType());
 
         code.append("getfield ").append(className).append("/").append(fieldName)
@@ -298,7 +381,7 @@ public class JasminGenerator {
         code.append(apply(putField.getValue()));
 
         var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
-        var fieldName = putField.getField().getName();
+        var fieldName = types.sanitizeId(putField.getField().getName());
         var fieldDescriptor = types.getTypeDescriptor(putField.getField().getType());
 
         code.append("putfield ").append(className).append("/").append(fieldName)
