@@ -30,6 +30,11 @@ public class JasminUtils {
         // And classes cannot be named String, since it is an OLLIR reserved keyword
         //imports.put("String", "java/lang/String");
 
+        fullClassnames.put(ollirResult.getOllirClass().getClassName(),
+                ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/'));
+
+        fullClassnames.put("Object", "java/lang/Object");
+
         for (var fullImport : ollirResult.getOllirClass().getImports()) {
             var splitted = fullImport.split("\\.");
 
@@ -50,6 +55,9 @@ public class JasminUtils {
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
         }
+        if (type instanceof ClassType) {
+            return "a";
+        }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");
     }
@@ -65,11 +73,18 @@ public class JasminUtils {
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
         }
+        if (type instanceof ClassType classType) {
+            var name = classType.getName();
+            var fullName = getFullClassName(name);
+            return "L" + fullName + ";";
+        }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");
     }
 
-
+    public String getFullClassName(String name) {
+        return fullClassnames.getOrDefault(name, name).replace('.', '/');
+    }
 
 
     public String getModifier(AccessModifier accessModifier) {

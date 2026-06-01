@@ -50,6 +50,10 @@ public class TypeUtils {
         return JmmPrimitiveType.BOOLEAN;
     }
 
+    public static JmmPrimitiveType voidType() {
+        return JmmPrimitiveType.VOID;
+    }
+
     public static JmmType convertType(JmmNode typeNode) {
         assert (TYPE.check(typeNode));
 
