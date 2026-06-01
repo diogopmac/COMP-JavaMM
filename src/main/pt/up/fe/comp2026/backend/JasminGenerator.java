@@ -60,6 +60,7 @@ public class JasminGenerator {
         generators.put(Method.class, this::generateMethod);
         generators.put(AssignInstruction.class, this::generateAssign);
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
+        generators.put(OpCondInstruction.class, this::generateOpCond);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(PutFieldInstruction.class, this::generatePutField);
@@ -257,6 +258,16 @@ public class JasminGenerator {
 
         code.append(apply(singleOpCond.getCondition().getSingleOperand()));
         code.append("ifne ").append(singleOpCond.getLabel()).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateOpCond(OpCondInstruction opCond) {
+        var code = new StringBuilder();
+
+        code.append(apply(opCond.getCondition()));
+
+        code.append("ifne").append(SPACE).append(opCond.getLabel()).append(NL);
 
         return code.toString();
     }
