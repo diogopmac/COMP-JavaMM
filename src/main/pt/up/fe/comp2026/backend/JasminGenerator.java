@@ -203,26 +203,46 @@ public class JasminGenerator {
         try {
             isInsideAssignment = true;
 
-
-            var code = new StringBuilder();
-
-            // store value in the stack in destination
             var lhs = assign.getDest();
-
-            // generate code for loading what's on the right
-            code.append(apply(assign.getRhs()));
-
-
-            // Assume Operand
             var operand = (Operand) lhs;
-
-
-            // get register
             var reg = currentMethod.getVarTable().get(operand.getName());
 
-            code.append(types.getStore(reg)).append(NL);
+            // Check : x = x +/- constant
+            if (assign.getRhs() instanceof BinaryOpInstruction binOp) {
+                var op = binOp.getOperation().getOpType();
+                if (op == OperationType.ADD || op == OperationType.SUB) {
+                    var left = binOp.getLeftOperand();
+                    var right = binOp.getRightOperand();
 
+                    // Check x = x + constant
+                    if (left instanceof Operand leftOp
+                            && leftOp.getName().equals(operand.getName())
+                            && right instanceof LiteralElement lit) {
+                        int inc = Integer.parseInt(lit.getLiteral());
+                        if (op == OperationType.SUB) inc = -inc;
+                        if (inc >= -128 && inc <= 127) {
+                            return "iinc " + reg.getVirtualReg() + " " + inc + NL;
+                        }
+                    }
+
+                    // Check x = constant + x
+                    if (op == OperationType.ADD
+                            && right instanceof Operand rightOp
+                            && rightOp.getName().equals(operand.getName())
+                            && left instanceof LiteralElement lit) {
+                        int inc = Integer.parseInt(lit.getLiteral());
+                        if (inc >= -128 && inc <= 127) {
+                            return "iinc " + reg.getVirtualReg() + " " + inc + NL;
+                        }
+                    }
+                }
+            }
+
+            var code = new StringBuilder();
+            code.append(apply(assign.getRhs()));
+            code.append(types.getStore(reg)).append(NL);
             return code.toString();
+
         } finally {
             isInsideAssignment = false;
         }
