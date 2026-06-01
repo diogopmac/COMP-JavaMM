@@ -9,6 +9,7 @@ import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class JasminUtils {
 
@@ -17,6 +18,10 @@ public class JasminUtils {
     private final Map<String, String> fullClassnames;
 
     private final Importer importer;
+
+    private static final Set<String> JASMIN_KEYWORDS = Set.of("field", "method", "class", "interface",
+            "super", "static", "public", "private", "protected", "final"
+    );
 
     public JasminUtils(OllirResult ollirResult) {
         this.ollirResult = ollirResult;
@@ -117,8 +122,15 @@ public class JasminUtils {
         return prefix + "store " + value;
     }
 
+    public String sanitizeId(String id) {
+        // If id is an JASMIN keyword, return a string literal with the id
+        if (JASMIN_KEYWORDS.contains(id)) {
+            char first = id.charAt(0);
+            return String.format("\\u%04x", (int) first) + id.substring(1);
+        }
 
-
+        return id;
+    }
 
 
 }

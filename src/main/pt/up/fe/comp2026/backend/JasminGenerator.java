@@ -120,7 +120,7 @@ public class JasminGenerator {
         code.append(".super ").append(fullSuperClass).append(NL);
 
         for (var field : ollirResult.getOllirClass().getFields()) {
-            code.append(".field public ").append(field.getFieldName()).append(SPACE);
+            code.append(".field public ").append(types.sanitizeId(field.getFieldName())).append(SPACE);
             code.append(types.getTypeDescriptor(field.getFieldType())).append(NL);
         }
 
@@ -365,7 +365,7 @@ public class JasminGenerator {
         code.append(apply(getField.getObject()));
 
         var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
-        var fieldName = getField.getField().getName();
+        var fieldName = types.sanitizeId(getField.getField().getName());
         var fieldDescriptor = types.getTypeDescriptor(getField.getFieldType());
 
         code.append("getfield ").append(className).append("/").append(fieldName)
@@ -381,7 +381,7 @@ public class JasminGenerator {
         code.append(apply(putField.getValue()));
 
         var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
-        var fieldName = putField.getField().getName();
+        var fieldName = types.sanitizeId(putField.getField().getName());
         var fieldDescriptor = types.getTypeDescriptor(putField.getField().getType());
 
         code.append("putfield ").append(className).append("/").append(fieldName)

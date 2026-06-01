@@ -1,19 +1,18 @@
 package pt.up.fe.comp;
 
-class LocalCallGetField {
+class LocalCallExprStmtVoidStoreField {
     int field;
 
-    public int callee() {
-        return field;
+    public void callee(int x) {
+        field = x;
     }
 
-    public int method() {
-
-        int i;
-        i = this.callee();
-        return i;
+    public void method() {
+        this.callee(1);
     }
 
 
 }
+
+
 
