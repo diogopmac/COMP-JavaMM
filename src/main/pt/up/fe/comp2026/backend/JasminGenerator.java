@@ -61,7 +61,10 @@ public class JasminGenerator {
         generators.put(ClassUnit.class, this::generateClassUnit);
         generators.put(Method.class, this::generateMethod);
         generators.put(AssignInstruction.class, this::generateAssign);
-        generators.put(CallInstruction.class, this::generateFunctionCall);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
+        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
+        generators.put(NewInstruction.class, this::generateNewInstruction);
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
         generators.put(OpCondInstruction.class, this::generateOpCond);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
@@ -252,19 +255,15 @@ public class JasminGenerator {
         }
     }
 
-
-    private String generateFunctionCall(CallInstruction call) {
+    private String generateInvokeVirtual(InvokeVirtualInstruction call){
         var code = new StringBuilder();
-        var invocationKind = call.getInvocationKind();
-
-        boolean virtual = Objects.equals(invocationKind, "InvokeVirtual");
 
         var caller = (Operand) call.getCaller();
         var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
         var methodName = ((LiteralElement) call.getMethodName()).getLiteral().replace("\"", "");
         var returnStmt = types.getTypeDescriptor(call.getReturnType());
 
-        if (virtual) code.append(apply(call.getCaller()));
+        code.append(apply(call.getCaller()));
 
         for (var arg : call.getArguments()) code.append(apply(arg));
 
@@ -272,14 +271,64 @@ public class JasminGenerator {
                 .map(arg -> types.getTypeDescriptor(arg.getType()))
                 .collect(Collectors.joining());
 
-        if (virtual) code.append("invokevirtual ");
-        else code.append("invokestatic ");
-
-        code.append(callerType).append("/")
+        code.append("invokevirtual ")
+                .append(callerType).append("/")
                 .append(methodName).append("(")
                 .append(args).append(")")
                 .append(returnStmt).append(NL);
 
+        return code.toString();
+    }
+
+    private String generateInvokeStatic(InvokeStaticInstruction call){
+        var code = new StringBuilder();
+
+        var caller = (Operand) call.getCaller();
+        var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
+        var methodName = ((LiteralElement) call.getMethodName()).getLiteral().replace("\"", "");
+        var returnStmt = types.getTypeDescriptor(call.getReturnType());
+
+        for (var arg : call.getArguments()) code.append(apply(arg));
+
+        var args = call.getArguments().stream()
+                .map(arg -> types.getTypeDescriptor(arg.getType()))
+                .collect(Collectors.joining());
+
+        code.append("invokestatic ")
+                .append(callerType).append("/")
+                .append(methodName).append("(")
+                .append(args).append(")")
+                .append(returnStmt).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateInvokeSpecial(InvokeSpecialInstruction call){
+        var code = new StringBuilder();
+        var caller = (Operand) call.getCaller();
+        var callerType = caller.getName().equals("this")
+                ? types.getFullClassName(ollirResult.getOllirClass().getSuperClass())
+                : types.getFullClassName(((ClassType) caller.getType()).getName());
+
+        code.append(apply(call.getCaller()));
+
+        var args = call.getArguments().stream()
+                .map(arg -> types.getTypeDescriptor(arg.getType()))
+                .collect(Collectors.joining());
+
+        code.append("invokespecial ").append(callerType).append("/<init>(")
+                .append(args).append(")V").append(NL);
+
+        return code.toString();
+    }
+
+    private String generateNewInstruction(NewInstruction call) {
+        var code = new StringBuilder();
+        var caller = (Operand) call.getCaller();
+        var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
+
+        code.append("new ").append(callerType).append(NL);
+        code.append("dup").append(NL);
         return code.toString();
     }
 

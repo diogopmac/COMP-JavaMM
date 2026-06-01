@@ -1,9 +1,13 @@
 package pt.up.fe.comp;
 
-class AndLessThanNot {
+import examples.Auxi;
 
-    public boolean method(boolean a, int b, int c, boolean d, boolean e) {
-        return a && b < c && (!d && e);
+class ImportedClassesSimpleCallFromNewInstance {
+
+    public int method() {
+        int a;
+        a = (new Auxi()).instanceCallInt();
+        return a;
     }
 }
 
