@@ -125,8 +125,7 @@ public class JasminUtils {
     public String sanitizeId(String id) {
         // If id is an JASMIN keyword, return a string literal with the id
         if (JASMIN_KEYWORDS.contains(id)) {
-            char first = id.charAt(0);
-            return String.format("\\u%04x", (int) first) + id.substring(1);
+            return "'" + id + "'";
         }
 
         return id;
