@@ -1,5 +1,6 @@
 package pt.up.fe.comp2026.backend;
 
+import com.sun.jdi.ObjectReference;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.type.*;
 import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
@@ -49,6 +50,8 @@ public class JasminUtils {
                 default ->
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
+        } else if (type instanceof ClassType) {
+            return "a";
         }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");
@@ -64,12 +67,26 @@ public class JasminUtils {
                 default ->
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
+        } else if (type instanceof ClassType classType) {
+            return switch (classType.getKind()) {
+                case OBJECTREF -> switch (classType.getName()) {
+                    case "String" -> "Ljava/lang/String;";
+                    default -> {
+                        String name = fullClassnames.getOrDefault(
+                                classType.getName(),
+                                classType.getName()
+                        );
+
+                        yield "L" + name + ";";
+                    }
+                };
+                default ->
+                        throw new RuntimeException("Not implemented for element type '" + classType.getKind() + "'");
+            };
         }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");
     }
-
-
 
 
     public String getModifier(AccessModifier accessModifier) {
