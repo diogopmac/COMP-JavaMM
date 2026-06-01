@@ -317,26 +317,66 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             }
         }
         else {
-            var index = exprVisitor.visit(node.getChild(0));
-            var rhs = exprVisitor.visit(node.getChild(1));
 
-            code.append(index.getComputation());
+            var children = node.getChildren();
+
+            var rhs = exprVisitor.visit(children.get(children.size() - 1));
+
             code.append(rhs.getComputation());
 
-            JmmType elementType = thisType.asArray().itemType();
-            String elementTypeString = ollirTypes.toOllirType(elementType);
+            var indexes = children.subList(0, children.size() - 1);
 
-            code.append(varCode);
-            code.append("[");
-            code.append(index.getCode());
-            code.append("]");
-            code.append(elementTypeString);
-            code.append(SPACE);
-            code.append(ASSIGN);
-            code.append(elementTypeString);
-            code.append(SPACE);
-            code.append(rhs.getCode());
-            code.append(END_STMT);
+            String currentRef = varCode;
+            JmmType currentType = thisType;
+
+            for (int i = 0; i < indexes.size() - 1; i++) {
+
+                var idx = exprVisitor.visit(indexes.get(i));
+
+                code.append(idx.getComputation());
+
+                currentType = currentType.asArray().itemType();
+
+                String currentTypeString =
+                        ollirTypes.toOllirType(currentType);
+
+                String temp =
+                        ollirTypes.nextTemp()
+                                + currentTypeString;
+
+                code.append(temp)
+                        .append(" :=")
+                        .append(currentTypeString)
+                        .append(" ")
+                        .append(currentRef)
+                        .append("[")
+                        .append(idx.getCode())
+                        .append("]")
+                        .append(currentTypeString)
+                        .append(END_STMT);
+
+                currentRef = temp;
+            }
+
+            var lastIndex =
+                    exprVisitor.visit(indexes.get(indexes.size() - 1));
+
+            code.append(lastIndex.getComputation());
+
+            JmmType finalType = currentType.asArray().itemType();
+            String finalTypeString = ollirTypes.toOllirType(finalType);
+
+            code.append(currentRef)
+                    .append("[")
+                    .append(lastIndex.getCode())
+                    .append("]")
+                    .append(finalTypeString)
+                    .append(SPACE)
+                    .append(ASSIGN)
+                    .append(finalTypeString)
+                    .append(SPACE)
+                    .append(rhs.getCode())
+                    .append(END_STMT);
         }
 
         return code.toString();

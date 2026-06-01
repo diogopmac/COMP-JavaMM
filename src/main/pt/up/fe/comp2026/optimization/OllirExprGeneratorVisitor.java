@@ -259,18 +259,32 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     }
 
     private OllirExprResult visitEmptyArray(JmmNode node, Void unused) {
-        var sizeExpr = visit(node.getChild(0));
 
         var type = types.getExprType(node);
         String ollirArrayType = ollirTypes.toOllirType(type);
+
         var temp = ollirTypes.nextTemp() + ollirArrayType;
 
         var computation = new StringBuilder();
-        computation.append(sizeExpr.getComputation());
 
-        computation.append(temp).append(" :=").append(ollirArrayType);
-        computation.append(SPACE).append("new(array, ").append(sizeExpr.getCode()).append(")");
-        computation.append(ollirArrayType).append(END_STMT);
+        List<String> dimensions = new ArrayList<>();
+
+        for (var child : node.getChildren()) {
+
+            var dimExpr = visit(child);
+
+            computation.append(dimExpr.getComputation());
+            dimensions.add(dimExpr.getCode());
+        }
+
+        computation.append(temp)
+                .append(" :=")
+                .append(ollirArrayType)
+                .append(" new(array, ")
+                .append(String.join(", ", dimensions))
+                .append(")")
+                .append(ollirArrayType)
+                .append(END_STMT);
 
         return new OllirExprResult(temp, computation);
     }
@@ -470,16 +484,73 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             child = child.getChild(0);
         }
 
-        String varName = child.get("name");
-        String varCode = ollirTypes.sanitizeId(varName) + resOllirType;
         String incrementOp = op.equals("++") ? "+" : "-";
 
-        computation.append(varCode).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
-                .append(varCode).append(SPACE)
-                .append(incrementOp).append(resOllirType).append(SPACE)
-                .append("1").append(resOllirType).append(END_STMT);
+        // ++a / --a
+        if (VAR_REF_EXPR.check(child)) {
 
-        return new OllirExprResult(varCode, computation);
+            String varName = child.get("name");
+            String varCode = ollirTypes.sanitizeId(varName) + resOllirType;
+
+            computation.append(varCode).append(SPACE)
+                    .append(ASSIGN).append(resOllirType).append(SPACE)
+                    .append(varCode).append(SPACE)
+                    .append(incrementOp).append(resOllirType).append(SPACE)
+                    .append("1").append(resOllirType)
+                    .append(END_STMT);
+
+            return new OllirExprResult(varCode, computation);
+        }
+
+        // ++b[i] / --b[i]
+        if (ACCESS_ARRAY.check(child)) {
+
+            var arrayExpr = visit(child.getChild(0));
+            var indexExpr = visit(child.getChild(1));
+
+            computation.append(arrayExpr.getComputation());
+            computation.append(indexExpr.getComputation());
+
+            String readTemp = ollirTypes.nextTemp() + resOllirType;
+            String resultTemp = ollirTypes.nextTemp() + resOllirType;
+
+            computation.append(readTemp)
+                    .append(SPACE)
+                    .append(ASSIGN).append(resOllirType)
+                    .append(SPACE)
+                    .append(arrayExpr.getCode())
+                    .append("[")
+                    .append(indexExpr.getCode())
+                    .append("]")
+                    .append(resOllirType)
+                    .append(END_STMT);
+
+            computation.append(resultTemp)
+                    .append(SPACE)
+                    .append(ASSIGN).append(resOllirType)
+                    .append(SPACE)
+                    .append(readTemp)
+                    .append(SPACE)
+                    .append(incrementOp).append(resOllirType)
+                    .append(SPACE)
+                    .append("1").append(resOllirType)
+                    .append(END_STMT);
+
+            computation.append(arrayExpr.getCode())
+                    .append("[")
+                    .append(indexExpr.getCode())
+                    .append("]")
+                    .append(resOllirType)
+                    .append(SPACE)
+                    .append(ASSIGN).append(resOllirType)
+                    .append(SPACE)
+                    .append(resultTemp)
+                    .append(END_STMT);
+
+            return new OllirExprResult(resultTemp, computation);
+        }
+
+        return rhs;
     }
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
