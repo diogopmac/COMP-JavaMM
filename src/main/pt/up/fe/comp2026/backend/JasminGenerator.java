@@ -62,6 +62,7 @@ public class JasminGenerator {
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
         generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
         generators.put(GotoInstruction.class, this::generateGoto);
+        generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(LiteralElement.class, this::generateLiteral);
         generators.put(Operand.class, this::generateOperand);
@@ -259,6 +260,22 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generatePutField(PutFieldInstruction putField) {
+        var code = new StringBuilder();
+
+        code.append(apply(putField.getObject()));
+        code.append(apply(putField.getValue()));
+
+        var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        var fieldName = putField.getField().getName();
+        var fieldDescriptor = types.getTypeDescriptor(putField.getField().getType());
+
+        code.append("putfield ").append(className).append("/").append(fieldName)
+                .append(SPACE).append(fieldDescriptor).append(NL);
+
+        return code.toString();
+    }
+
     private String generateLiteral(LiteralElement literal) {
         int value = Integer.parseInt(literal.getLiteral());
 
@@ -297,15 +314,19 @@ public class JasminGenerator {
 
         // apply operation
         var op = switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> typePrefix + "add";
-            case MUL -> typePrefix + "mul";
-            case SUB -> typePrefix + "sub";
-            case DIV -> typePrefix + "div";
-            case LTH, GTH, LTE, GTE, EQ, NEQ -> generateComparison(binaryOp);
+            case ADD -> "add";
+            case MUL -> "mul";
+            case SUB -> "sub";
+            case DIV -> "div";
+            case LTH, GTH, LTE, GTE, EQ, NEQ -> null;
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(op).append(NL);
+        if (op != null) {
+            code.append(typePrefix).append(op).append(NL);
+        } else {
+            code.append(generateComparison(binaryOp));
+        }
 
         return code.toString();
     }

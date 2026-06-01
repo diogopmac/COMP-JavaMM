@@ -280,7 +280,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         if (node.getChildren().size() == 1) {
             var rhs = exprVisitor.visit(node.getChild(0));
 
-            if (table.getField(varName).isPresent()) {
+            if (!types.isLocalOrParam(node.get("var"), node) && table.getField(varName).isPresent()) {
                 code.append(rhs.getComputation());
 
                 code.append("putfield");
