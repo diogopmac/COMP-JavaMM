@@ -28,6 +28,7 @@ public class JasminGenerator {
 
     private static final String NL = "\n";
     private static final String TAB = "   ";
+    private static final String SPACE = " ";
 
     private final OllirResult ollirResult;
 
@@ -59,9 +60,14 @@ public class JasminGenerator {
         generators.put(Method.class, this::generateMethod);
         generators.put(AssignInstruction.class, this::generateAssign);
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
+        generators.put(SingleOpCondInstruction.class, this::generateSingleOpCond);
+        generators.put(GotoInstruction.class, this::generateGoto);
+        generators.put(PutFieldInstruction.class, this::generatePutField);
+        generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(LiteralElement.class, this::generateLiteral);
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
     }
 
@@ -98,12 +104,18 @@ public class JasminGenerator {
 
         // generate class name
         var nameWithPackage = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
-        code.append(".class ").append(nameWithPackage).append(NL).append(NL);
+        code.append(".class public ").append(nameWithPackage).append(NL).append(NL);
 
         // TODO: When you support 'extends', this must be updated
-        var fullSuperClass =  "java/lang/Object";
+        var superClass = ollirResult.getOllirClass().getSuperClass();
+        var fullSuperClass = types.getFullClassName(superClass);
 
         code.append(".super ").append(fullSuperClass).append(NL);
+
+        for (var field : ollirResult.getOllirClass().getFields()) {
+            code.append(".field public ").append(field.getFieldName()).append(SPACE);
+            code.append(types.getTypeDescriptor(field.getFieldType())).append(NL);
+        }
 
         // generate a single constructor method
         var defaultConstructor = """
@@ -164,6 +176,9 @@ public class JasminGenerator {
 
         var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
+            for (var label : method.getLabels(inst)) {
+                bodyCode.append(label).append(":").append(NL);
+            }
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
@@ -217,11 +232,68 @@ public class JasminGenerator {
         return apply(singleOp.getSingleOperand());
     }
 
+    private String generateSingleOpCond(SingleOpCondInstruction singleOpCond) {
+        var code = new StringBuilder();
+
+        code.append(apply(singleOpCond.getCondition().getSingleOperand()));
+        code.append("ifne ").append(singleOpCond.getLabel()).append(NL);
+
+        return code.toString();
+    }
+
+    private String generateGoto(GotoInstruction goTo) {
+        return "goto " + goTo.getLabel() + NL;
+    }
+
+    private String generateGetField(GetFieldInstruction getField) {
+        var code = new StringBuilder();
+
+        code.append(apply(getField.getObject()));
+
+        var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        var fieldName = getField.getField().getName();
+        var fieldDescriptor = types.getTypeDescriptor(getField.getFieldType());
+
+        code.append("getfield ").append(className).append("/").append(fieldName)
+                .append(SPACE).append(fieldDescriptor).append(NL);
+
+        return code.toString();
+    }
+
+    private String generatePutField(PutFieldInstruction putField) {
+        var code = new StringBuilder();
+
+        code.append(apply(putField.getObject()));
+        code.append(apply(putField.getValue()));
+
+        var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        var fieldName = putField.getField().getName();
+        var fieldDescriptor = types.getTypeDescriptor(putField.getField().getType());
+
+        code.append("putfield ").append(className).append("/").append(fieldName)
+                .append(SPACE).append(fieldDescriptor).append(NL);
+
+        return code.toString();
+    }
+
     private String generateLiteral(LiteralElement literal) {
-        return "ldc " + literal.getLiteral() + NL;
+        int value = Integer.parseInt(literal.getLiteral());
+
+        if (value >= 0 && value <= 5) {
+            return "iconst_" + value + NL;
+        } else if (value >= -128 && value <= 127) {
+            return "bipush " + value + NL;
+        } else if (value >= -32768 && value <= 32767) {
+            return "sipush " + value + NL;
+        } else {
+            return "ldc " + value + NL;
+        }
     }
 
     private String generateOperand(Operand operand) {
+        if (operand.getName().equals("this")) {
+            return "aload_0" + NL;
+        }
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
 
@@ -244,10 +316,52 @@ public class JasminGenerator {
         var op = switch (binaryOp.getOperation().getOpType()) {
             case ADD -> "add";
             case MUL -> "mul";
+            case SUB -> "sub";
+            case DIV -> "div";
+            case LTH, GTH, LTE, GTE, EQ, NEQ -> null;
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(typePrefix + op).append(NL);
+        if (op != null) {
+            code.append(typePrefix).append(op).append(NL);
+        } else {
+            code.append(generateComparison(binaryOp));
+        }
+
+        return code.toString();
+    }
+
+    private String generateComparison(BinaryOpInstruction binaryOp) {
+        var code = new StringBuilder();
+
+        String trueLabel = utils.nextTemp("if__true");
+        String endLabel = utils.nextTemp("if__exit");
+
+        var op = switch (binaryOp.getOperation().getOpType()) {
+            case LTH -> "if_icmplt";
+            case GTH -> "if_icmpgt";
+            case LTE -> "if_icmple";
+            case GTE -> "if_icmpge";
+            case EQ -> "if_icmpeq";
+            case NEQ -> "if_icmpne";
+            default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        };
+
+        code.append(op).append(SPACE).append(trueLabel).append(NL);
+        code.append("iconst_0").append(NL);
+        code.append("goto ").append(endLabel).append(NL);
+        code.append(trueLabel).append(":").append(NL);
+        code.append("iconst_1").append(NL);
+        code.append(endLabel).append(":").append(NL);
+        return code.toString();
+    }
+
+    private String generateUnaryOp(UnaryOpInstruction unaryOp) {
+        var code = new StringBuilder();
+
+        code.append(apply(unaryOp.getOperand()));
+        code.append("iconst_1").append(NL);
+        code.append("ixor").append(NL);
 
         return code.toString();
     }

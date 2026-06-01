@@ -1,10 +1,9 @@
 package pt.up.fe.comp;
 
-class MethodWithVoidParam {
+class AndLessThanNot {
 
-    public void method(int array, int size, void flag) {
-
+    public boolean method(boolean a, int b, int c, boolean d, boolean e) {
+        return a && b < c && (!d && e);
     }
-
-
 }
+

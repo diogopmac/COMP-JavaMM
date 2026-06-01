@@ -365,4 +365,17 @@ public class TypeUtils {
         return node;
     }
 
+    public boolean isLocalOrParam(String varName, JmmNode varRef) {
+        JmmNode methodNode = varRef;
+        while (methodNode != null && !JmmKind.METHOD_DECL.check(methodNode)) {
+            methodNode = methodNode.getParent();
+        }
+        if (methodNode == null) return false;
+
+        var method = table.getMethod(getMethodDeclSignature(methodNode));
+        if (method.isEmpty()) return false;
+
+        return method.get().getLocalVariable(varName).isPresent() || method.get().getParameter(varName).isPresent();
+    }
+
 }
