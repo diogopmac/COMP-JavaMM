@@ -43,6 +43,7 @@ public class JasminUtils {
                 ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/'));
 
         fullClassnames.put("Object", "java/lang/Object");
+        fullClassnames.put("Exception", "java/lang/Exception");
 
         for (var fullImport : ollirResult.getOllirClass().getImports()) {
             var splitted = fullImport.split("\\.");
