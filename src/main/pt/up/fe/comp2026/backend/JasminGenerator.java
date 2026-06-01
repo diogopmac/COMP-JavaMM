@@ -263,10 +263,6 @@ public class JasminGenerator {
 
         if (value >= 0 && value <= 5) {
             return "iconst_" + value + NL;
-        } else if (value >= -128 && value <= 127) {
-            return "bipush " + value + NL;
-        } else if (value >= -32768 && value <= 32767) {
-            return "sipush " + value + NL;
         } else {
             return "ldc " + value + NL;
         }
@@ -312,8 +308,8 @@ public class JasminGenerator {
     private String generateComparison(BinaryOpInstruction binaryOp) {
         var code = new StringBuilder();
 
-        String trueLabel = utils.nextTemp("if__true");
-        String endLabel = utils.nextTemp("if__exit");
+        String trueLabel = utils.nextTemp("if_true");
+        String endLabel = utils.nextTemp("if_exit");
 
         var op = switch (binaryOp.getOperation().getOpType()) {
             case LTH -> "if_icmplt";
