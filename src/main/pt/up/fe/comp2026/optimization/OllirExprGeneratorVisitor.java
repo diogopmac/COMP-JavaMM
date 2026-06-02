@@ -653,8 +653,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     }
 
     private List<JmmType> resolveParamTypes(String methodName, JmmNode receiver, String targetClassName) {
-        System.out.println(methodName + " " + receiver + " " + targetClassName);
-
         if (targetClassName != null) {
             Optional<SymbolTable> importedTable = importer.getSymbolTableOf(targetClassName);
 
