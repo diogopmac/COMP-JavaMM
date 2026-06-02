@@ -76,6 +76,7 @@ public class JasminGenerator {
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
     }
 
 
@@ -207,12 +208,18 @@ public class JasminGenerator {
     }
 
     private String generateAssign(AssignInstruction assign) {
+        //System.out.println("ASSIGN DEST CLASS = " + assign.getDest().getClass());
+
         try {
             isInsideAssignment = true;
 
             var lhs = assign.getDest();
             var operand = (Operand) lhs;
             var reg = currentMethod.getVarTable().get(operand.getName());
+
+            if(assign.getDest() instanceof ArrayOperand arrayOperand) {
+                return generateArrayStore(arrayOperand, assign.getRhs());
+            }
 
             // Check : x = x +/- constant
             if (assign.getRhs() instanceof BinaryOpInstruction binOp) {
@@ -327,6 +334,18 @@ public class JasminGenerator {
     private String generateNewInstruction(NewInstruction call) {
         var code = new StringBuilder();
         var caller = (Operand) call.getCaller();
+
+        if (caller.getType() instanceof ArrayType) {
+
+            for (var arg : call.getArguments()) {
+                code.append(apply(arg));
+            }
+
+            code.append("newarray int").append(NL);
+
+            return code.toString();
+        }
+
         var callerType = types.getFullClassName(((ClassType) caller.getType()).getName());
 
         code.append("new ").append(callerType).append(NL);
@@ -407,6 +426,16 @@ public class JasminGenerator {
     }
 
     private String generateOperand(Operand operand) {
+        /*if(operand instanceof ArrayOperand arrayOperand) {
+            System.out.println("ARRAY OPERAND");
+            System.out.println(arrayOperand);
+            System.out.println(arrayOperand.getClass());
+        }*/
+
+        if (operand instanceof ArrayOperand arrayOperand) {
+            return generateArrayLoad(arrayOperand);
+        }
+
         if (operand.getName().equals("this")) {
             return "aload_0" + NL;
         }
@@ -531,4 +560,48 @@ public class JasminGenerator {
         return code.toString();
     }
 
+
+    private String generateArrayStore(ArrayOperand dest, Instruction rhs) {
+        var code = new StringBuilder();
+
+        var reg = currentMethod.getVarTable().get(dest.getName());
+
+        code.append(types.getLoad(reg)).append(NL);
+
+        for(var index : dest.getIndexOperands()) {
+            code.append(apply(index));
+        }
+
+        code.append(apply(rhs));
+
+        code.append("iastore").append(NL);
+
+        return code.toString();
+    }
+
+    private String generateArrayLoad(ArrayOperand arrayOperand) {
+        var code = new StringBuilder();
+
+        var reg = currentMethod.getVarTable().get(arrayOperand.getName());
+
+        code.append(types.getLoad(reg)).append(NL);
+
+        for (var index : arrayOperand.getIndexOperands()) {
+            code.append(apply(index));
+        }
+
+        code.append("iaload").append(NL);
+
+        return code.toString();
+    }
+
+    private String generateArrayLength(ArrayLengthInstruction inst) {
+        var code = new StringBuilder();
+
+        code.append(generators.apply(inst.getCaller()));
+
+        code.append("arraylength\n");
+
+        return code.toString();
+    }
 }

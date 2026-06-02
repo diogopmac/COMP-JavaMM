@@ -2,11 +2,9 @@ package pt.up.fe.comp;
 
 import java.util.Date;
 
-class InstantiateWithArgs {
-    Date method(int year, int month, int day) {
-        Date d;
-        d = new Date(year, month, day);
-        return d;
+class Test {
+    public int foo(int[] a) {
+        return a.length;
     }
 }
 
