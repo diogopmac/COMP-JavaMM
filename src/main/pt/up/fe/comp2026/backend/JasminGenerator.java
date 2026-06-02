@@ -312,6 +312,8 @@ public class JasminGenerator {
 
         code.append(apply(call.getCaller()));
 
+        for (var arg : call.getArguments()) code.append(apply(arg));
+
         var args = call.getArguments().stream()
                 .map(arg -> types.getTypeDescriptor(arg.getType()))
                 .collect(Collectors.joining());
