@@ -64,6 +64,10 @@ public class JasminUtils {
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
         }
+        if (type instanceof ArrayType) {
+            return "a";
+        }
+
         if (type instanceof ClassType) {
             return "a";
         }
@@ -86,6 +90,24 @@ public class JasminUtils {
             var name = classType.getName();
             var fullName = getFullClassName(name);
             return "L" + fullName + ";";
+        }
+        if(type instanceof ArrayType arrayType) {
+
+            var elem = arrayType.getElementType();
+
+            if(elem instanceof BuiltinType builtin) {
+                return switch(builtin.getKind()) {
+                    case INT32 -> "[I";
+                    case BOOLEAN -> "[Z";
+                    default -> throw new RuntimeException();
+                };
+            }
+
+            if(elem instanceof ClassType cls) {
+                return "[L" +
+                        getFullClassName(cls.getName()) +
+                        ";";
+            }
         }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");

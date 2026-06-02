@@ -17,6 +17,7 @@ import java.util.Map;
 public class Launcher {
 
     public static void main(String[] args) {
+        try {
         SpecsSystem.programStandardInit();
 
         Map<String, String> config = CompilerConfig.parseArgs(args);
@@ -72,6 +73,10 @@ public class Launcher {
 
         // Print Jasmin code
         System.out.println(jasminResult.getJasminCode());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
 }
