@@ -76,6 +76,7 @@ public class JasminGenerator {
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
     }
 
 
@@ -594,4 +595,13 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generateArrayLength(ArrayLengthInstruction inst) {
+        var code = new StringBuilder();
+
+        code.append(generators.apply(inst.getCaller()));
+
+        code.append("arraylength\n");
+
+        return code.toString();
+    }
 }
