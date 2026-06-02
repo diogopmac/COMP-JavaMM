@@ -37,13 +37,8 @@ public class JasminUtils {
 
         // String is not a keyword in our grammar (we use lowercase 'string'),
         // so capital-S String is treated as a ClassType and needs explicit mapping.
-        fullClassnames.put("String", "java/lang/String");
-
         fullClassnames.put(ollirResult.getOllirClass().getClassName(),
                 ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/'));
-
-        fullClassnames.put("Object", "java/lang/Object");
-        fullClassnames.put("Exception", "java/lang/Exception");
 
         for (var fullImport : ollirResult.getOllirClass().getImports()) {
             var splitted = fullImport.split("\\.");
@@ -104,7 +99,7 @@ public class JasminUtils {
     }
 
     public String getFullClassName(String name) {
-        return fullClassnames.getOrDefault(name, name).replace('.', '/');
+        return fullClassnames.getOrDefault(name, "java.lang." + name).replace('.', '/');
     }
 
 
