@@ -1,17 +1,13 @@
 package pt.up.fe.comp;
 
-class LocalCallExprStmtVoidStoreField {
-    int field;
+import java.util.Date;
 
-    public void callee(int x) {
-        field = x;
+class InstantiateWithArgs {
+    Date method(int year, int month, int day) {
+        Date d;
+        d = new Date(year, month, day);
+        return d;
     }
-
-    public void method() {
-        this.callee(1);
-    }
-
-
 }
 
 
