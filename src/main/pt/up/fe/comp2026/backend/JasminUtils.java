@@ -92,7 +92,16 @@ public class JasminUtils {
     }
 
     public String getFullClassName(String name) {
-        return fullClassnames.getOrDefault(name, name).replace('.', '/');
+        if (fullClassnames.containsKey(name)) {
+            return fullClassnames.get(name).replace('.', '/');
+        }
+        // Implicit import
+        try {
+            Class.forName("java.lang." + name);
+            return "java/lang/" + name;
+        } catch (ClassNotFoundException e) {
+            return name.replace('.', '/');
+        }
     }
 
 
