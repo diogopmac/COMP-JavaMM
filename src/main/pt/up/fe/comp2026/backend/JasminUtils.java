@@ -60,6 +60,10 @@ public class JasminUtils {
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
         }
+        if (type instanceof ArrayType) {
+            return "a";
+        }
+
         if (type instanceof ClassType) {
             return "a";
         }
@@ -83,15 +87,22 @@ public class JasminUtils {
             var fullName = getFullClassName(name);
             return "L" + fullName + ";";
         }
-        if (type instanceof ArrayType arrayType) {
-            if (arrayType.getElementType() instanceof BuiltinType builtinType) {
-                return "[" + switch (builtinType.getKind()) {
-                    case INT32 -> "I";
-                    case BOOLEAN -> "Z";
-                    case VOID -> "V";
-                    default ->
-                            throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
+        if(type instanceof ArrayType arrayType) {
+
+            var elem = arrayType.getElementType();
+
+            if(elem instanceof BuiltinType builtin) {
+                return switch(builtin.getKind()) {
+                    case INT32 -> "[I";
+                    case BOOLEAN -> "[Z";
+                    default -> throw new RuntimeException();
                 };
+            }
+
+            if(elem instanceof ClassType cls) {
+                return "[L" +
+                        getFullClassName(cls.getName()) +
+                        ";";
             }
         }
 
@@ -99,7 +110,16 @@ public class JasminUtils {
     }
 
     public String getFullClassName(String name) {
-        return fullClassnames.getOrDefault(name, "java.lang." + name).replace('.', '/');
+        if (fullClassnames.containsKey(name)) {
+            return fullClassnames.get(name).replace('.', '/');
+        }
+        // Implicit import
+        try {
+            Class.forName("java.lang." + name);
+            return "java/lang/" + name;
+        } catch (ClassNotFoundException e) {
+            return name.replace('.', '/');
+        }
     }
 
 

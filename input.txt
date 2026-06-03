@@ -1,17 +1,11 @@
 package pt.up.fe.comp;
 
-class LocalCallExprStmtVoidStoreField {
-    int field;
+import java.util.Date;
 
-    public void callee(int x) {
-        field = x;
+class Test {
+    public int foo(int[] a) {
+        return a.length;
     }
-
-    public void method() {
-        this.callee(1);
-    }
-
-
 }
 
 
