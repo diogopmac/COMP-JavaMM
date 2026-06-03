@@ -3,10 +3,11 @@ package pt.up.fe.comp;
 import java.util.Date;
 
 class Test {
-    public int foo(int[] a) {
-        return a.length;
+    public int[][] method() {
+            int[][] a;
+            a = new int[4][2];
+            return a;
     }
 }
-
 
 
