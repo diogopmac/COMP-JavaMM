@@ -475,6 +475,7 @@ public class JasminGenerator {
             case MUL -> "mul";
             case SUB -> "sub";
             case DIV -> "div";
+            case REM -> "rem";
             case LTH, GTH, LTE, GTE, EQ, NEQ -> null;
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
