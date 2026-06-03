@@ -46,6 +46,18 @@ public class JasminGenerator {
     private OptUtils utils;
     private final FunctionClassMap<TreeNode, String> generators;
 
+    private int curStackHeight = 0;
+    private int maxStackHeight = 99;
+
+    private void push(int n) {
+        curStackHeight += n;
+        maxStackHeight = Math.max(maxStackHeight, curStackHeight);
+    }
+
+    private void pop(int n) {
+        curStackHeight -= n;
+    }
+
     public JasminGenerator(OllirResult ollirResult) {
         this.ollirResult = ollirResult;
 
@@ -197,7 +209,7 @@ public class JasminGenerator {
             maxReg = Math.max(maxReg, desc.getVirtualReg());
         }
 
-        code.append(TAB).append(".limit stack 99").append(NL);
+        code.append(TAB).append(".limit stack ").append(maxStackHeight).append(NL);
         code.append(TAB).append(".limit locals ").append(maxReg+1).append(NL);
 
         code.append(TAB).append(bodyCode);
