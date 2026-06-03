@@ -235,6 +235,10 @@ public class JasminGenerator {
             var operand = (Operand) lhs;
             var reg = currentMethod.getVarTable().get(operand.getName());
 
+            if(assign.getDest() instanceof ArrayOperand arrayOperand) {
+                return generateArrayStore(arrayOperand, assign.getRhs());
+            }
+
             if (reg.getScope() == VarScope.FIELD) {
                 var code = new StringBuilder();
 
@@ -249,10 +253,6 @@ public class JasminGenerator {
                 code.append("putfield ").append(className).append("/").append(operand.getName());
                 code.append(" ").append(fieldDescriptor).append(NL);
                 return code.toString();
-            }
-
-            if(assign.getDest() instanceof ArrayOperand arrayOperand) {
-                return generateArrayStore(arrayOperand, assign.getRhs());
             }
 
             // Check : x = x +/- constant
@@ -686,7 +686,26 @@ public class JasminGenerator {
 
         var reg = currentMethod.getVarTable().get(dest.getName());
 
-        code.append(types.getLoad(reg)).append(NL);
+        if (reg.getScope() == VarScope.FIELD) {
+
+            var className = ollirResult.getOllirClass()
+                    .getClassFullyQualifiedName()
+                    .replace('.', '/');
+
+            code.append("aload_0").append(NL);
+
+            code.append("getfield ")
+                    .append(className)
+                    .append("/")
+                    .append(dest.getName())
+                    .append(" ")
+                    .append(types.getTypeDescriptor(reg.getVarType()))
+                    .append(NL);
+
+        } else {
+            code.append(types.getLoad(reg)).append(NL);
+        }
+
         push(1);
 
         for(var index : dest.getIndexOperands()) {
