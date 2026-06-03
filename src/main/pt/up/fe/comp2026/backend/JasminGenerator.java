@@ -7,6 +7,7 @@ import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.BuiltinKind;
 import org.specs.comp.ollir.type.BuiltinType;
 import org.specs.comp.ollir.type.ClassType;
+import org.specs.comp.ollir.type.Type;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp2026.optimization.OptUtils;
@@ -341,7 +342,19 @@ public class JasminGenerator {
                 code.append(apply(arg));
             }
 
-            code.append("newarray int").append(NL);
+            int dims = call.getArguments().size();
+
+            if (dims == 1) {
+                code.append("newarray int").append(NL);
+            } else {
+                String desc = getArrayDescriptor(caller.getType());
+
+                code.append("multianewarray ")
+                        .append(desc)
+                        .append(" ")
+                        .append(dims)
+                        .append(NL);
+            }
 
             return code.toString();
         }
@@ -352,6 +365,31 @@ public class JasminGenerator {
         code.append("dup").append(NL);
         return code.toString();
     }
+
+    private String getArrayDescriptor(Type type) {
+
+        StringBuilder desc = new StringBuilder();
+
+        if (type instanceof ArrayType arrayType) {
+
+            for (int i = 0; i < arrayType.getNumDimensions(); i++) {
+                desc.append("[");
+            }
+
+            type = arrayType.getElementType();
+        }
+
+        if (type instanceof ClassType classType) {
+            desc.append("L")
+                    .append(types.getFullClassName(classType.getName()))
+                    .append(";");
+        } else {
+            desc.append("I");
+        }
+
+        return desc.toString();
+    }
+
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
@@ -574,7 +612,11 @@ public class JasminGenerator {
 
         code.append(apply(rhs));
 
-        code.append("iastore").append(NL);
+        if (dest.getType() instanceof ArrayType || dest.getType() instanceof ClassType) {
+            code.append("aastore").append(NL);
+        } else {
+            code.append("iastore").append(NL);
+        }
 
         return code.toString();
     }
@@ -590,7 +632,11 @@ public class JasminGenerator {
             code.append(apply(index));
         }
 
-        code.append("iaload").append(NL);
+        if (arrayOperand.getType() instanceof ArrayType || arrayOperand.getType() instanceof ClassType) {
+            code.append("aaload").append(NL);
+        } else {
+            code.append("iaload").append(NL);
+        }
 
         return code.toString();
     }

@@ -91,23 +91,30 @@ public class JasminUtils {
             var fullName = getFullClassName(name);
             return "L" + fullName + ";";
         }
-        if(type instanceof ArrayType arrayType) {
+        if (type instanceof ArrayType arrayType) {
+            StringBuilder desc = new StringBuilder();
 
-            var elem = arrayType.getElementType();
-
-            if(elem instanceof BuiltinType builtin) {
-                return switch(builtin.getKind()) {
-                    case INT32 -> "[I";
-                    case BOOLEAN -> "[Z";
-                    default -> throw new RuntimeException();
-                };
+            for (int i = 0; i < arrayType.getNumDimensions(); i++) {
+                desc.append("[");
             }
 
-            if(elem instanceof ClassType cls) {
-                return "[L" +
-                        getFullClassName(cls.getName()) +
-                        ";";
+            Type elem = arrayType.getElementType();
+
+            if (elem instanceof BuiltinType builtin) {
+                desc.append(
+                        switch (builtin.getKind()) {
+                            case INT32 -> "I";
+                            case BOOLEAN -> "Z";
+                            default -> throw new RuntimeException();
+                        }
+                );
             }
+            else if (elem instanceof ClassType cls) {
+                desc.append("L")
+                        .append(getFullClassName(cls.getName()))
+                        .append(";");
+            }
+            return desc.toString();
         }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");
