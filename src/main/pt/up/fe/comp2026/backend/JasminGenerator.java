@@ -47,7 +47,7 @@ public class JasminGenerator {
     private final FunctionClassMap<TreeNode, String> generators;
 
     private int curStackHeight = 0;
-    private int maxStackHeight = 99;
+    private int maxStackHeight = 0;
 
     private void push(int n) {
         curStackHeight += n;
@@ -171,6 +171,8 @@ public class JasminGenerator {
 
         // Initialize utils, to have fresh labels
         utils = new OptUtils(null);
+        curStackHeight = 0;
+        maxStackHeight = 0;
 
         var code = new StringBuilder();
 
@@ -234,8 +236,11 @@ public class JasminGenerator {
 
             if (reg.getScope() == VarScope.FIELD) {
                 var code = new StringBuilder();
+
+                push(1);
                 code.append("aload_0").append(NL);
                 code.append(apply(assign.getRhs()));
+                pop(2);
 
                 var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
                 var fieldDescriptor = types.getTypeDescriptor(reg.getVarType());
@@ -282,6 +287,8 @@ public class JasminGenerator {
 
             var code = new StringBuilder();
             code.append(apply(assign.getRhs()));
+            pop(1);
+
             code.append(types.getStore(reg)).append(NL);
             return code.toString();
 
@@ -312,6 +319,11 @@ public class JasminGenerator {
                 .append(args).append(")")
                 .append(returnStmt).append(NL);
 
+        pop(1 + call.getArguments().size());
+        if (!(call.getReturnType() instanceof BuiltinType bt && bt.getKind() == BuiltinKind.VOID)) {
+            push(1);
+        }
+
         return code.toString();
     }
 
@@ -335,6 +347,11 @@ public class JasminGenerator {
                 .append(args).append(")")
                 .append(returnStmt).append(NL);
 
+        pop(call.getArguments().size());
+        if (!(call.getReturnType() instanceof BuiltinType bt && bt.getKind() == BuiltinKind.VOID)) {
+            push(1);
+        }
+
         return code.toString();
     }
 
@@ -356,6 +373,8 @@ public class JasminGenerator {
         code.append("invokespecial ").append(callerType).append("/<init>(")
                 .append(args).append(")V").append(NL);
 
+        pop(1 + call.getArguments().size());
+
         return code.toString();
     }
 
@@ -371,6 +390,8 @@ public class JasminGenerator {
 
             code.append("newarray int").append(NL);
 
+            pop(1);
+            push(1);
             return code.toString();
         }
 
@@ -378,6 +399,7 @@ public class JasminGenerator {
 
         code.append("new ").append(callerType).append(NL);
         code.append("dup").append(NL);
+        push(2);
         return code.toString();
     }
 
@@ -390,6 +412,7 @@ public class JasminGenerator {
 
         code.append(apply(singleOpCond.getCondition().getSingleOperand()));
         code.append("ifne ").append(singleOpCond.getLabel()).append(NL);
+        pop(1);
 
         return code.toString();
     }
@@ -400,6 +423,7 @@ public class JasminGenerator {
         code.append(apply(opCond.getCondition()));
 
         code.append("ifne").append(SPACE).append(opCond.getLabel()).append(NL);
+        pop(1);
 
         return code.toString();
     }
@@ -412,6 +436,7 @@ public class JasminGenerator {
         var code = new StringBuilder();
 
         code.append(apply(getField.getObject()));
+        pop(1);
 
         var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
         var fieldName = getField.getField().getName();
@@ -419,6 +444,7 @@ public class JasminGenerator {
 
         code.append("getfield ").append(className).append("/").append(fieldName)
                 .append(SPACE).append(fieldDescriptor).append(NL);
+        push(1);
 
         return code.toString();
     }
@@ -428,6 +454,7 @@ public class JasminGenerator {
 
         code.append(apply(putField.getObject()));
         code.append(apply(putField.getValue()));
+        pop(2);
 
         var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
         var fieldName = putField.getField().getName();
@@ -441,6 +468,8 @@ public class JasminGenerator {
 
     private String generateLiteral(LiteralElement literal) {
         int value = Integer.parseInt(literal.getLiteral());
+
+        push(1);
 
         if (value >= 0 && value <= 5) {
             return "iconst_" + value + NL;
@@ -459,6 +488,8 @@ public class JasminGenerator {
             System.out.println(arrayOperand);
             System.out.println(arrayOperand.getClass());
         }*/
+
+        push(1);
 
         if (operand instanceof ArrayOperand arrayOperand) {
             return generateArrayLoad(arrayOperand);
@@ -500,8 +531,10 @@ public class JasminGenerator {
             // load values on the left and on the right
             code.append(apply(binaryOp.getLeftOperand()));
             code.append(apply(binaryOp.getRightOperand()));
+            pop(2);
 
             code.append(typePrefix).append(op).append(NL);
+            push(1);
         } else {
             code.append(generateComparison(binaryOp,binaryOp.getLeftOperand(),binaryOp.getRightOperand()));
         }
@@ -552,13 +585,19 @@ public class JasminGenerator {
         if (rightIsZero) {
             code.append(apply(left));
             code.append(singleOp);
+
+            pop(1);
         } else if (leftIsZero) {
             code.append(apply(right));
             code.append(flippedOp);
+
+            pop(1);
         } else {
             code.append(apply(left));
             code.append(apply(right));
             code.append(twoOp);
+
+            pop(2);
         }
         code.append(SPACE).append(trueLabel).append(NL);
         code.append("iconst_0").append(NL);
@@ -566,6 +605,9 @@ public class JasminGenerator {
         code.append(trueLabel).append(":").append(NL);
         code.append("iconst_1").append(NL);
         code.append(endLabel).append(":").append(NL);
+
+        push(1);
+
         return code.toString();
     }
 
@@ -574,7 +616,11 @@ public class JasminGenerator {
 
         code.append(apply(unaryOp.getOperand()));
         code.append("iconst_1").append(NL);
+        push(1);
+
         code.append("ixor").append(NL);
+        pop(2);
+        push(1);
 
         return code.toString();
     }
@@ -589,6 +635,8 @@ public class JasminGenerator {
         // Load operand into the stack, if present
         returnInst.getOperand().ifPresent(op -> code.append(apply(op)));
 
+        if (returnInst.getOperand().isPresent()) pop(1);
+
         code.append(typePrefix).append("return").append(NL);
 
         return code.toString();
@@ -601,6 +649,7 @@ public class JasminGenerator {
         var reg = currentMethod.getVarTable().get(dest.getName());
 
         code.append(types.getLoad(reg)).append(NL);
+        push(1);
 
         for(var index : dest.getIndexOperands()) {
             code.append(apply(index));
@@ -609,6 +658,7 @@ public class JasminGenerator {
         code.append(apply(rhs));
 
         code.append("iastore").append(NL);
+        pop(3);
 
         return code.toString();
     }
@@ -619,12 +669,15 @@ public class JasminGenerator {
         var reg = currentMethod.getVarTable().get(arrayOperand.getName());
 
         code.append(types.getLoad(reg)).append(NL);
+        push(1);
 
         for (var index : arrayOperand.getIndexOperands()) {
             code.append(apply(index));
         }
+        pop(2);
 
         code.append("iaload").append(NL);
+        push(1);
 
         return code.toString();
     }
@@ -633,8 +686,10 @@ public class JasminGenerator {
         var code = new StringBuilder();
 
         code.append(generators.apply(inst.getCaller()));
+        pop(1);
 
         code.append("arraylength\n");
+        push(1);
 
         return code.toString();
     }
