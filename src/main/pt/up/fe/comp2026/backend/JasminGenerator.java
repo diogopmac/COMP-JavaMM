@@ -208,7 +208,6 @@ public class JasminGenerator {
     }
 
     private String generateAssign(AssignInstruction assign) {
-        //System.out.println("ASSIGN DEST CLASS = " + assign.getDest().getClass());
 
         try {
             isInsideAssignment = true;
@@ -216,6 +215,19 @@ public class JasminGenerator {
             var lhs = assign.getDest();
             var operand = (Operand) lhs;
             var reg = currentMethod.getVarTable().get(operand.getName());
+
+            if (reg.getScope() == VarScope.FIELD) {
+                var code = new StringBuilder();
+                code.append("aload_0").append(NL);
+                code.append(apply(assign.getRhs()));
+
+                var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+                var fieldDescriptor = types.getTypeDescriptor(reg.getVarType());
+
+                code.append("putfield ").append(className).append("/").append(operand.getName());
+                code.append(" ").append(fieldDescriptor).append(NL);
+                return code.toString();
+            }
 
             if(assign.getDest() instanceof ArrayOperand arrayOperand) {
                 return generateArrayStore(arrayOperand, assign.getRhs());
@@ -441,6 +453,11 @@ public class JasminGenerator {
         }
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
+        if (reg.getScope() == VarScope.FIELD) {
+            var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+            var fieldDescriptor = types.getTypeDescriptor(reg.getVarType());
+            return "aload_0" + NL + "getfield " + className + "/" + operand.getName() + " " + fieldDescriptor + NL;
+        }
 
         return types.getLoad(reg) + NL;
     }
@@ -458,6 +475,7 @@ public class JasminGenerator {
             case MUL -> "mul";
             case SUB -> "sub";
             case DIV -> "div";
+            case REM -> "rem";
             case LTH, GTH, LTE, GTE, EQ, NEQ -> null;
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
