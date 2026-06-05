@@ -526,11 +526,11 @@ public class JasminGenerator {
             System.out.println(arrayOperand.getClass());
         }*/
 
-        push(1);
-
         if (operand instanceof ArrayOperand arrayOperand) {
             return generateArrayLoad(arrayOperand);
         }
+
+        push(1);
 
         if (operand.getName().equals("this")) {
             return "aload_0" + NL;
