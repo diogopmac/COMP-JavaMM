@@ -177,7 +177,6 @@ public class JasminGenerator {
 
         var code = new StringBuilder();
 
-        // TODO: Modifier is hard-coded
         var modifier = types.getModifier(method.getMethodAccessModifier());
 
         var staticMod = method.isStaticMethod() ? "static " : "";
@@ -322,6 +321,10 @@ public class JasminGenerator {
         pop(1 + call.getArguments().size());
         if (!(call.getReturnType() instanceof BuiltinType bt && bt.getKind() == BuiltinKind.VOID)) {
             push(1);
+            if (!isInsideAssignment) {
+                code.append("pop").append(NL);
+                pop(1);
+            }
         }
 
         return code.toString();
@@ -350,6 +353,10 @@ public class JasminGenerator {
         pop(call.getArguments().size());
         if (!(call.getReturnType() instanceof BuiltinType bt && bt.getKind() == BuiltinKind.VOID)) {
             push(1);
+            if (!isInsideAssignment) {
+                code.append("pop").append(NL);
+                pop(1);
+            }
         }
 
         return code.toString();
