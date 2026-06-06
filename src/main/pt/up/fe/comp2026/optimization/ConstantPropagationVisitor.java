@@ -5,9 +5,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class ConstantPropagationVisitor extends AJmmVisitor<Void, JmmNode> {
     private final Map<String, JmmNode> constants = new HashMap<>();
@@ -17,6 +15,7 @@ public class ConstantPropagationVisitor extends AJmmVisitor<Void, JmmNode> {
     protected void buildVisitor(){
         addVisit(JmmKind.ASSIGN_STMT, this::visitAssignStmt);
         addVisit(JmmKind.VAR_REF_EXPR, this::visitVarRef);
+        addVisit(JmmKind.IF_STMT, this::visitIf);
         setDefaultVisit(this::visitDefault);
     }
 
@@ -55,6 +54,39 @@ public class ConstantPropagationVisitor extends AJmmVisitor<Void, JmmNode> {
         }
 
         return node;
+    }
+
+    private JmmNode visitIf(JmmNode node, Void unused) {
+        JmmNode ifExpr = node.getChild(0);
+        JmmNode elseExpr = node.getChild(1);
+
+        var condition = visit(ifExpr.getChild(0));
+        ifExpr.setChild(condition, 0);
+
+        var then = visit(ifExpr.getChild(1));
+        ifExpr.setChild(then, 1);
+
+        var updatedElse = visit(elseExpr.getChild(0));
+        elseExpr.setChild(updatedElse, 0);
+
+        assignedVars(ifExpr.getChild(1)).forEach(constants::remove);
+        assignedVars(elseExpr.getChild(0)).forEach(constants::remove);
+
+        return node;
+    }
+
+    private Set<String> assignedVars(JmmNode node) {
+        Set<String> vars = new HashSet<>();
+
+        if (JmmKind.ASSIGN_STMT.check(node)) {
+            vars.add(node.get("var"));
+        }
+
+        for (var child : node.getChildren()) {
+            vars.addAll(assignedVars(child));
+        }
+
+        return vars;
     }
 
 }
