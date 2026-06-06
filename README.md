@@ -1,43 +1,51 @@
 # Compiler Project
 
-For the last delivery (CP3), complete the following sections.
+## Members
+
+1. Daniel Silva Marques - up202306365
+2. Diogo Sousa Campeão - up202307177
+3. Hugo Miguel Gomes Silva - up202307383
+4. Inês Teixeira Francisco - up202304726
 
 ## Participation
 
-The sum of the participations should be 100%, for a group of four elements with balanced participation, this corresponds to 25% participation each.
+Daniel - 25% 
+Diogo - 25% 
+Hugo - 25% 
+Inês - 25% 
 
-[Student 1] - [percentage]% 
-[Student 2] - [percentage]% 
-[Student 3] - [percentage]% 
-[Student 4] - [percentage]% 
+## Evaluation
+
+Project - 19
+Individual grades - 19
+We believe we all deserve the same grade.
+
+## Extensions Developed
+
+//add section
 
 ## Declaration of AI Tools Used
 
-Please choose one of the two options  about AI tools use. In case tools where used, enumerate which ones, and the specific use.
+This project was developed primarily by the project's group member.
+Artificial Intelligence tools were used for the following purposes:
 
-Finally, check the box regarding responsibility for the work.
+- Clarifying project concepts.
+- Assisting in debugging.
+- Drafting project documentation.
 
-AI tools/services used in this work:
+### In Detail:
 
-[] No AI tools were used.
-[] The following tools were used:
- - [Name]: [specific use]
- - [Name]: [specific use]
+AI tools (ChatGPT) were used to clarify concepts related to semantic analysis, OLLIR generation, and Jasmin generation, assist with debugging, and help the drafting of documentation. 
 
-[] All content has been reviewed, understood, validated, and we assume full responsibility for the work in this repository.
-
+All implemented code was reviewed, understood, validated, and we assume full responsibility for the work in this repository.
 
 # Repository Structure
 
 The base repository has several folders, the main ones are:
 
-- `src`: The source folder for the project, you will work here.
-- `test`: Folder for your own tests.
-- `test-public`: Public tests, similar to the majority of the private tests that will be used for evaluation. **Do not change the contents of this folder.** This folder will be modified by automatic updates during the semester.
-
-
-The remaining folders are:
-
+- `src`: The source folder for the project.
+- `test`: Folder with our own tests.
+- `test-public`: Public tests, similar to the majority of the private tests that will be used for evaluation.
 - `libs`: Libraries in JAR format, required for the project.
 - `libs-jmm`: Java code that can be imported in your Java-- classes. Contains a `java` folder, with the source code, and a `compiled` folder with the same classes, in compiled format. The build system automatically compiles the files inside the `java` folder and stores them in the `compiled` folder.
 
