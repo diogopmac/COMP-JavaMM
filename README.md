@@ -9,10 +9,10 @@
 
 ## Participation
 
-Daniel - 25% 
-Diogo - 25% 
-Hugo - 25% 
-Inês - 25% 
+1. Daniel - 25% 
+2. Diogo - 25% 
+3. Hugo - 25% 
+4. Inês - 25% 
 
 ## Evaluation
 
