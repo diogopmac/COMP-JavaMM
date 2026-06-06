@@ -309,15 +309,34 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         else {
 
             var children = node.getChildren();
-
             var rhs = exprVisitor.visit(children.get(children.size() - 1));
-
             code.append(rhs.getComputation());
 
-            var indexes = children.subList(0, children.size() - 1);
-
-            String currentRef = varCode;
+            String currentRef;
             JmmType currentType = thisType;
+
+            if (!types.isLocalOrParam(varName, node) && table.getField(varName).isPresent()) {
+                String typeStr = ollirTypes.toOllirType(thisType);
+                String temp = ollirTypes.nextTemp() + typeStr;
+
+                code.append(temp)
+                        .append(" :=")
+                        .append(typeStr)
+                        .append(" getfield(this.")
+                        .append(table.getClassName())
+                        .append(COMMA)
+                        .append(SPACE)
+                        .append(varCode)
+                        .append(R_PARENTHESIS)
+                        .append(typeStr)
+                        .append(END_STMT);
+
+                currentRef = temp;
+            } else {
+                currentRef = varCode;
+            }
+
+            var indexes = children.subList(0, children.size() - 1);
 
             for (int i = 0; i < indexes.size() - 1; i++) {
 
