@@ -177,7 +177,6 @@ public class JasminGenerator {
 
         var code = new StringBuilder();
 
-        // TODO: Modifier is hard-coded
         var modifier = types.getModifier(method.getMethodAccessModifier());
 
         var staticMod = method.isStaticMethod() ? "static " : "";
@@ -322,6 +321,10 @@ public class JasminGenerator {
         pop(1 + call.getArguments().size());
         if (!(call.getReturnType() instanceof BuiltinType bt && bt.getKind() == BuiltinKind.VOID)) {
             push(1);
+            if (!isInsideAssignment) {
+                code.append("pop").append(NL);
+                pop(1);
+            }
         }
 
         return code.toString();
@@ -350,6 +353,10 @@ public class JasminGenerator {
         pop(call.getArguments().size());
         if (!(call.getReturnType() instanceof BuiltinType bt && bt.getKind() == BuiltinKind.VOID)) {
             push(1);
+            if (!isInsideAssignment) {
+                code.append("pop").append(NL);
+                pop(1);
+            }
         }
 
         return code.toString();
@@ -728,7 +735,14 @@ public class JasminGenerator {
 
         var reg = currentMethod.getVarTable().get(arrayOperand.getName());
 
-        code.append(types.getLoad(reg)).append(NL);
+        if (reg.getScope() == VarScope.FIELD) {
+            var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+            code.append("aload_0").append(NL);
+            code.append("getfield ").append(className).append("/").append(arrayOperand.getName())
+                    .append(" ").append(types.getTypeDescriptor(reg.getVarType())).append(NL);
+        } else {
+            code.append(types.getLoad(reg)).append(NL);
+        }
         push(1);
 
         for (var index : arrayOperand.getIndexOperands()) {
